@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { auth } from "@/shared/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,6 +18,10 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
 
+export const metadata: Metadata = {
+  title: "Panel | Lumina Play",
+};
+
 export default async function DashboardPage({
   searchParams,
 }: {
@@ -33,7 +38,11 @@ export default async function DashboardPage({
   const { verified } = await searchParams;
 
   return (
-    <div className="mx-10 pb-4 max-sm:mx-4">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-10 pb-4 outline-none max-sm:mx-4"
+    >
       {verified && <VerifiedToast message="¡Correo verificado! Bienvenido." />}
       <Tabs defaultValue="panel-principal" className="w-full gap-4">
         <TabsList
@@ -77,6 +86,6 @@ export default async function DashboardPage({
           <WithdrawalsTable />
         </TabsContent>
       </Tabs>
-    </div>
+    </main>
   );
 }

@@ -63,6 +63,9 @@
 :root,
 .dark {
   color-scheme: dark;
+  interpolate-size: allow-keywords;
+  accent-color: var(--primary);
+  scrollbar-color: var(--secondary) var(--background);
   --radius: 0.625rem;
 
   --lumina-ink: #0c0d12;
@@ -118,6 +121,21 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  ::selection {
+    background-color: var(--lumina-purple);
+    color: var(--lumina-cream);
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
 }
 

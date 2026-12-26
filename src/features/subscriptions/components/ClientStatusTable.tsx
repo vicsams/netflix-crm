@@ -222,7 +222,7 @@ export default function ClientStatusTable() {
             (row) => getDerivedStatus(row) === statusFilter,
           );
 
-    return [...rows].sort((a, b) => compareRows(a, b, sortOrder));
+    return rows.toSorted((a, b) => compareRows(a, b, sortOrder));
   }, [searchedStatuses, statusFilter, sortOrder]);
 
   const emptyMessage =
@@ -241,86 +241,102 @@ export default function ClientStatusTable() {
           <CardTitle className="text-lg font-bold">Suscripciones</CardTitle>
           <CreateClientStatusDialog onCreated={handleCreated} />
         </div>
-        <div className="mt-4 flex">
-          <Select value={searchField} onValueChange={setSearchField}>
-            <SelectTrigger className="bg-muted w-30 rounded-r-none">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SEARCH_FIELDS.map((field) => (
-                <SelectItem key={field.value} value={field.value}>
-                  {field.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <div className="relative w-80 max-sm:w-full">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-            <Input
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder={activeField.placeholder}
-              className="rounded-l-none border-l-0 px-9"
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => setSearchTerm("")}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
+        <search aria-label="Filtrar suscripciones" className="mt-4">
+          <div className="flex">
+            <Select value={searchField} onValueChange={setSearchField}>
+              <SelectTrigger
+                aria-label="Campo de búsqueda"
+                className="bg-muted w-30 rounded-r-none"
               >
-                <span className="sr-only">Limpiar búsqueda</span>
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
-            aria-label="Filtrar por estado"
-            className="flex flex-wrap gap-1.5"
-          >
-            {STATUS_FILTERS.map((filter) => {
-              const selected = statusFilter === filter.value;
-              return (
-                <Button
-                  key={filter.value}
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SEARCH_FIELDS.map((field) => (
+                  <SelectItem key={field.value} value={field.value}>
+                    {field.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="relative w-80 max-sm:w-full">
+              <Search
+                aria-hidden="true"
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+              />
+              <Input
+                type="search"
+                enterKeyHint="search"
+                autoCorrect="off"
+                spellCheck={false}
+                aria-label={`Buscar por ${activeField.label.toLowerCase()}`}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder={activeField.placeholder}
+                className="rounded-l-none border-l-0 px-9"
+              />
+              {searchTerm && (
+                <button
                   type="button"
-                  size="sm"
-                  variant={selected ? "default" : "outline"}
-                  aria-pressed={selected}
-                  onClick={() => setStatusFilter(filter.value)}
-                  className="h-7 shrink-0 rounded-full px-3 text-xs"
+                  onClick={() => setSearchTerm("")}
+                  className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded focus-visible:outline-2"
                 >
-                  {filter.label}
-                  <span className="opacity-60">
-                    {statusCounts[filter.value]}
-                  </span>
-                </Button>
-              );
-            })}
+                  <span className="sr-only">Limpiar búsqueda</span>
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </div>
-          <Select
-            value={sortOrder}
-            onValueChange={(value) => setSortOrder(value as SortOrder)}
-          >
-            <SelectTrigger
-              size="sm"
-              aria-label="Ordenar suscripciones"
-              className="shrink-0"
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="group"
+              aria-label="Filtrar por estado"
+              className="flex flex-wrap gap-1.5"
             >
-              <ArrowUpDown className="text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SORT_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+              {STATUS_FILTERS.map((filter) => {
+                const selected = statusFilter === filter.value;
+                return (
+                  <Button
+                    key={filter.value}
+                    type="button"
+                    size="sm"
+                    variant={selected ? "default" : "outline"}
+                    aria-pressed={selected}
+                    onClick={() => setStatusFilter(filter.value)}
+                    className="h-7 shrink-0 rounded-full px-3 text-xs"
+                  >
+                    {filter.label}
+                    <span className="opacity-60">
+                      {statusCounts[filter.value]}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+            <Select
+              value={sortOrder}
+              onValueChange={(value) => setSortOrder(value as SortOrder)}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Ordenar suscripciones"
+                className="shrink-0"
+              >
+                <ArrowUpDown
+                  aria-hidden="true"
+                  className="text-muted-foreground"
+                />
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORT_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </search>
       </CardHeader>
       <CardContent className="px-0">
         {isLoading && isMobile ? (
@@ -376,6 +392,7 @@ export default function ClientStatusTable() {
             columns={columns}
             data={filteredStatuses}
             emptyMessage={emptyMessage}
+            ariaLabel="Suscripciones"
             // getRowClassName={(row) => {
             //   if (row.status === "ACTIVE")
             //     return "bg-green-100 dark:bg-green-900/30";

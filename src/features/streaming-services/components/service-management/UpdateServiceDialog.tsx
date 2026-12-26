@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -37,6 +37,7 @@ export default function UpdateServiceDialog({
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: UpdateServiceDialogProps) {
+  const idPrefix = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
@@ -127,8 +128,12 @@ export default function UpdateServiceDialog({
           <input type="hidden" {...register("backgroundColor")} />
 
           <div>
-            <Label>Nombre del servicio</Label>
-            <Input {...register("serviceName")} />
+            <Label htmlFor={`${idPrefix}-name`}>Nombre del servicio</Label>
+            <Input
+              id={`${idPrefix}-name`}
+              aria-invalid={!!errors.serviceName}
+              {...register("serviceName")}
+            />
             {errors.serviceName && (
               <p className="text-destructive">
                 {String(errors.serviceName.message)}
@@ -137,10 +142,13 @@ export default function UpdateServiceDialog({
           </div>
 
           <div>
-            <Label>Precio (USD)</Label>
+            <Label htmlFor={`${idPrefix}-price`}>Precio (USD)</Label>
             <Input
+              id={`${idPrefix}-price`}
               type="number"
               step="0.01"
+              inputMode="decimal"
+              aria-invalid={!!errors.price}
               {...register("price", { valueAsNumber: true })}
             />
             {errors.price && (
@@ -149,13 +157,16 @@ export default function UpdateServiceDialog({
           </div>
 
           <div>
-            <Label>Descripción</Label>
-            <Textarea {...register("description")} />
+            <Label htmlFor={`${idPrefix}-description`}>Descripción</Label>
+            <Textarea
+              id={`${idPrefix}-description`}
+              {...register("description")}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Color de texto</Label>
+              <Label htmlFor={`${idPrefix}-text-color`}>Color de texto</Label>
               <HexColorPicker
                 color={textColor ?? "#111827"}
                 onChange={(color) =>
@@ -164,7 +175,12 @@ export default function UpdateServiceDialog({
                 className="mt-2! w-full!"
               />
               <Input
+                id={`${idPrefix}-text-color`}
                 className="mt-2"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                aria-invalid={!!errors.textColor}
                 value={textColor ?? "#111827"}
                 onChange={(e) =>
                   setValue("textColor", e.target.value, {
@@ -181,7 +197,7 @@ export default function UpdateServiceDialog({
             </div>
 
             <div>
-              <Label>Color de fondo</Label>
+              <Label htmlFor={`${idPrefix}-bg-color`}>Color de fondo</Label>
               <HexColorPicker
                 color={backgroundColor ?? "#f3f4f6"}
                 onChange={(color) =>
@@ -190,7 +206,12 @@ export default function UpdateServiceDialog({
                 className="mt-2! w-full!"
               />
               <Input
+                id={`${idPrefix}-bg-color`}
                 className="mt-2"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                aria-invalid={!!errors.backgroundColor}
                 value={backgroundColor ?? "#f3f4f6"}
                 onChange={(e) =>
                   setValue("backgroundColor", e.target.value, {

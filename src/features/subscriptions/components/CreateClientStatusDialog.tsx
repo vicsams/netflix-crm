@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import { format, differenceInDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
@@ -73,6 +73,7 @@ export type CreateClientStatusDialogProps = {
 export default function CreateClientStatusDialog({
   onCreated,
 }: CreateClientStatusDialogProps) {
+  const idPrefix = useId();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
@@ -305,8 +306,9 @@ export default function CreateClientStatusDialog({
           <div className="col-span-2 grid grid-cols-2 gap-4">
             {selectedClientId ? (
               <div className="col-span-1">
-                <Label>Numero de telefono</Label>
+                <Label htmlFor={`${idPrefix}-phone`}>Número de teléfono</Label>
                 <Input
+                  id={`${idPrefix}-phone`}
                   value={selectedClient?.phoneNumber ?? ""}
                   placeholder="Selecciona un cliente"
                   readOnly
@@ -430,13 +432,14 @@ export default function CreateClientStatusDialog({
             <Popover>
               <PopoverTrigger asChild>
                 <Button
+                  type="button"
                   variant={"outline"}
                   className={cn(
                     "w-full justify-start text-left font-normal",
                     !date && "text-muted-foreground",
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                   {date ? (
                     format(date, "PPP", { locale: es })
                   ) : (
@@ -478,11 +481,16 @@ export default function CreateClientStatusDialog({
 
             {selectedPriceSource === "CUSTOM" && (
               <div className="col-span-1">
-                <Label>Tasa USDT manual</Label>
+                <Label htmlFor={`${idPrefix}-custom-rate`}>
+                  Tasa USDT manual
+                </Label>
                 <Input
+                  id={`${idPrefix}-custom-rate`}
                   type="number"
                   step="0.01"
                   min="0"
+                  inputMode="decimal"
+                  aria-invalid={!!errors.customUsdtRate}
                   placeholder="Ej: 105.25"
                   {...register("customUsdtRate", { setValueAs: emptyAsNull })}
                 />
@@ -496,11 +504,16 @@ export default function CreateClientStatusDialog({
           </div>
 
           <div className="col-span-2">
-            <Label>Precio proveedor (Bs)</Label>
+            <Label htmlFor={`${idPrefix}-supplier-price`}>
+              Precio proveedor (Bs)
+            </Label>
             <Input
+              id={`${idPrefix}-supplier-price`}
               type="number"
               step="0.01"
               min="0"
+              inputMode="decimal"
+              aria-invalid={!!errors.supplierPrice}
               placeholder="Ej: 250.00"
               {...register("supplierPrice", { setValueAs: emptyAsZero })}
             />
@@ -561,11 +574,16 @@ export default function CreateClientStatusDialog({
             />
           </div>
 
-          {error && <div className="text-destructive text-sm">{error}</div>}
+          {error && (
+            <div role="alert" className="text-destructive text-sm">
+              {error}
+            </div>
+          )}
 
           <DialogFooter className="col-span-2 flex-row justify-end">
             <DialogClose asChild>
               <Button
+                type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
                 disabled={mutation.isPending}

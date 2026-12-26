@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -41,6 +41,7 @@ export default function CreateScreenDialog({
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: CreateScreenDialogProps) {
+  const idPrefix = useId();
   const queryClient = useQueryClient();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -108,8 +109,14 @@ export default function CreateScreenDialog({
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <div>
-            <Label>Nombre del Perfil</Label>
-            <Input {...register("profileName")} placeholder="Ej: Kids" />
+            <Label htmlFor={`${idPrefix}-name`}>Nombre del Perfil</Label>
+            <Input
+              id={`${idPrefix}-name`}
+              enterKeyHint="next"
+              aria-invalid={!!errors.profileName}
+              {...register("profileName")}
+              placeholder="Ej: Kids"
+            />
             {errors.profileName && (
               <p className="text-destructive text-sm">
                 {String(errors.profileName.message)}
@@ -118,13 +125,17 @@ export default function CreateScreenDialog({
           </div>
 
           <div>
-            <Label>PIN</Label>
+            <Label htmlFor={`${idPrefix}-pin`}>PIN</Label>
             <Input
+              id={`${idPrefix}-pin`}
               type="text"
               maxLength={4}
               inputMode="numeric"
+              pattern="\d{4}"
+              enterKeyHint="done"
               placeholder="1234"
               autoComplete="off"
+              aria-invalid={!!errors.profilePIN}
               {...register("profilePIN")}
             />
             {errors.profilePIN && (
@@ -135,7 +146,9 @@ export default function CreateScreenDialog({
           </div>
 
           {serverError && (
-            <p className="text-destructive text-sm">{serverError}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {serverError}
+            </p>
           )}
 
           <DialogFooter className="flex-row justify-end space-x-2">

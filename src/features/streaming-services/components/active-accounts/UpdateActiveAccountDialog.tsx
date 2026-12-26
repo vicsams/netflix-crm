@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { format, parse } from "date-fns";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,6 +53,7 @@ export default function UpdateActiveAccountDialog({
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: UpdateActiveAccountDialogProps) {
+  const idPrefix = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
@@ -148,16 +149,33 @@ export default function UpdateActiveAccountDialog({
           <input type="hidden" {...register("serviceId")} />
 
           <div>
-            <Label>Email</Label>
-            <Input {...register("email")} />
+            <Label htmlFor={`${idPrefix}-email`}>Correo electrónico</Label>
+            <Input
+              id={`${idPrefix}-email`}
+              type="email"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              aria-invalid={!!errors.email}
+              {...register("email")}
+            />
             {errors.email && (
               <p className="text-destructive">{String(errors.email.message)}</p>
             )}
           </div>
 
           <div>
-            <Label>Contraseña</Label>
-            <Input {...register("password")} />
+            <Label htmlFor={`${idPrefix}-password`}>Contraseña</Label>
+            <Input
+              id={`${idPrefix}-password`}
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              aria-invalid={!!errors.password}
+              {...register("password")}
+            />
             {errors.password && (
               <p className="text-destructive">
                 {String(errors.password.message)}
@@ -193,8 +211,15 @@ export default function UpdateActiveAccountDialog({
           </div>
 
           <div>
-            <Label>Fecha de Expiración</Label>
-            <Input type="date" {...register("expirationDate")} />
+            <Label htmlFor={`${idPrefix}-expiration`}>
+              Fecha de Expiración
+            </Label>
+            <Input
+              id={`${idPrefix}-expiration`}
+              type="date"
+              aria-invalid={!!errors.expirationDate}
+              {...register("expirationDate")}
+            />
             {errors.expirationDate && (
               <p className="text-destructive">
                 {String(errors.expirationDate.message)}

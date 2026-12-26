@@ -120,7 +120,10 @@ export default function ChatConversation({
         )}
 
         {error && (
-          <div className="border-destructive/30 bg-destructive/5 text-destructive flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+          <div
+            role="alert"
+            className="border-destructive/30 bg-destructive/5 text-destructive flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+          >
             <span>{readError(error)}</span>
             <Button
               type="button"
@@ -159,6 +162,7 @@ export default function ChatConversation({
           }}
           placeholder="Pregunta sobre tus datos…"
           aria-label="Mensaje para el asistente"
+          enterKeyHint="send"
           maxLength={MAX_MESSAGE_LENGTH}
           rows={1}
           className="max-h-32 min-h-10 resize-none"

@@ -101,6 +101,7 @@ export default function WithdrawalsTable() {
             columns={columns}
             data={withdrawals ?? []}
             emptyMessage="No se encontraron retiros"
+            ariaLabel="Retiros"
           />
         )}
       </CardContent>

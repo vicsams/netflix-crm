@@ -47,12 +47,15 @@ export default function ResetPasswordForm({
   });
 
   async function onSubmit(values: z.infer<typeof resetPasswordFormSchema>) {
-    setIsLoading(true);
-
     if (values.password !== values.confirmPassword) {
-      setIsLoading(false);
+      form.setError("confirmPassword", {
+        type: "validate",
+        message: "Las contraseñas no coinciden",
+      });
       return;
     }
+
+    setIsLoading(true);
 
     const { error } = await authClient.resetPassword({
       newPassword: values.password,
@@ -60,6 +63,10 @@ export default function ResetPasswordForm({
     });
 
     if (error) {
+      form.setError("password", {
+        type: "server",
+        message: error.message || "No se pudo restablecer la contraseña",
+      });
     } else {
       router.push("/signin");
     }
@@ -68,7 +75,7 @@ export default function ResetPasswordForm({
   }
 
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center p-6">
+    <div className="bg-background flex min-h-dvh items-center justify-center p-6">
       <div className="bg-card w-full max-w-md rounded-lg shadow-md">
         <Card className="border-0 shadow-none">
           <CardHeader className="text-left">
@@ -86,6 +93,10 @@ export default function ResetPasswordForm({
                         <PasswordInput
                           id="password"
                           autoComplete="new-password"
+                          minLength={8}
+                          enterKeyHint="next"
+                          required
+                          aria-invalid={!!form.formState.errors.password}
                           {...form.register("password")}
                         />
                         <FieldError
@@ -113,6 +124,10 @@ export default function ResetPasswordForm({
                         <PasswordInput
                           id="confirmPassword"
                           autoComplete="new-password"
+                          minLength={8}
+                          enterKeyHint="done"
+                          required
+                          aria-invalid={!!form.formState.errors.confirmPassword}
                           {...form.register("confirmPassword")}
                         />
                         <FieldError

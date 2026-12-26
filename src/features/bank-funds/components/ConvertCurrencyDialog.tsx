@@ -159,6 +159,8 @@ export default function ConvertCurrencyDialog({
                   type="number"
                   step="0.01"
                   min="0"
+                  inputMode="decimal"
+                  aria-invalid={exceedsBalance}
                   value={amountBs}
                   onChange={(e) =>
                     setAmountBs(
@@ -183,6 +185,7 @@ export default function ConvertCurrencyDialog({
                   type="number"
                   step="0.01"
                   min="0"
+                  inputMode="decimal"
                   value={rate}
                   onChange={(e) =>
                     setRate(e.target.value ? parseFloat(e.target.value) : "")

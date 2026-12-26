@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import { format, differenceInDays, addMonths } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
@@ -86,6 +86,7 @@ export default function ClientStatusRenewDialog({
   open,
   onOpenChange,
 }: ClientStatusRenewDialogProps) {
+  const idPrefix = useId();
   const clientName = clientStatus.client?.clientName ?? clientStatus.clientName;
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<RenewMode>("PRESET");
@@ -362,12 +363,17 @@ export default function ClientStatusRenewDialog({
 
               {selectedPriceSource === "CUSTOM" && (
                 <div>
-                  <Label>Tasa USDT manual</Label>
+                  <Label htmlFor={`${idPrefix}-custom-rate`}>
+                    Tasa USDT manual
+                  </Label>
                   <Input
+                    id={`${idPrefix}-custom-rate`}
                     className="mt-2"
                     type="number"
                     step="0.01"
                     min="0"
+                    inputMode="decimal"
+                    aria-invalid={!!errors.customUsdtRate}
                     placeholder="Ej: 105.25"
                     {...register("customUsdtRate", { setValueAs: emptyAsNull })}
                   />
@@ -381,12 +387,17 @@ export default function ClientStatusRenewDialog({
             </div>
 
             <div className="mt-4">
-              <Label>Precio proveedor (Bs)</Label>
+              <Label htmlFor={`${idPrefix}-supplier-price`}>
+                Precio proveedor (Bs)
+              </Label>
               <Input
+                id={`${idPrefix}-supplier-price`}
                 className="mt-2"
                 type="number"
                 step="0.01"
                 min="0"
+                inputMode="decimal"
+                aria-invalid={!!errors.supplierPrice}
                 placeholder="Ej: 250.00"
                 {...register("supplierPrice", { setValueAs: emptyAsZero })}
               />

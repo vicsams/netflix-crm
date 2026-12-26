@@ -189,7 +189,10 @@ export default function SalesSection() {
           )}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <search
+          aria-label="Filtrar ventas"
+          className="mt-4 flex flex-wrap items-center gap-2"
+        >
           <Select value={activeService} onValueChange={setService}>
             <SelectTrigger
               aria-label="Filtrar por servicio"
@@ -207,8 +210,16 @@ export default function SalesSection() {
             </SelectContent>
           </Select>
           <div className="relative w-72 max-sm:order-last max-sm:w-full">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+            <Search
+              aria-hidden="true"
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+            />
             <Input
+              type="search"
+              enterKeyHint="search"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Buscar cliente"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar cliente"
@@ -218,10 +229,10 @@ export default function SalesSection() {
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
+                className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded focus-visible:outline-2"
               >
                 <span className="sr-only">Limpiar búsqueda</span>
-                <X className="h-4 w-4" />
+                <X aria-hidden="true" className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -232,10 +243,10 @@ export default function SalesSection() {
             disabled={filteredRows.length === 0}
             onClick={exportCsv}
           >
-            <Download />
+            <Download aria-hidden="true" />
             Exportar CSV
           </Button>
-        </div>
+        </search>
       </CardHeader>
 
       <CardContent className="px-0">
@@ -269,6 +280,7 @@ export default function SalesSection() {
             columns={columns}
             data={filteredRows}
             emptyMessage={emptyMessage}
+            ariaLabel="Ventas"
             getRowClassName={(row) =>
               row.voidedAt
                 ? "text-muted-foreground [&>td:not(:last-child)]:line-through [&>td:not(:last-child)]:opacity-60"

@@ -124,7 +124,11 @@ export default function SignInForm() {
                       id="email"
                       {...field}
                       type="email"
-                      autoComplete="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      required
+                      aria-invalid={fieldState.invalid}
                       placeholder="correo@ejemplo.com"
                     />
                     {fieldState.invalid && (
@@ -144,6 +148,9 @@ export default function SignInForm() {
                       id="password"
                       {...field}
                       autoComplete="current-password"
+                      enterKeyHint="done"
+                      required
+                      aria-invalid={fieldState.invalid}
                       placeholder="Ingrese su contraseña"
                     />
                     {fieldState.invalid && (

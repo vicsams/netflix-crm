@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { z } from "zod";
 
 export default function CreateServiceDialog() {
+  const idPrefix = useId();
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
 
@@ -115,8 +116,13 @@ export default function CreateServiceDialog() {
           <input type="hidden" {...register("backgroundColor")} />
 
           <div>
-            <Label>Nombre del servicio</Label>
-            <Input {...register("serviceName")} placeholder="Ej: Netflix" />
+            <Label htmlFor={`${idPrefix}-name`}>Nombre del servicio</Label>
+            <Input
+              id={`${idPrefix}-name`}
+              aria-invalid={!!errors.serviceName}
+              {...register("serviceName")}
+              placeholder="Ej: Netflix"
+            />
             {errors.serviceName && (
               <p className="text-destructive">
                 {String(errors.serviceName.message)}
@@ -125,10 +131,13 @@ export default function CreateServiceDialog() {
           </div>
 
           <div>
-            <Label>Precio (USD)</Label>
+            <Label htmlFor={`${idPrefix}-price`}>Precio (USD)</Label>
             <Input
+              id={`${idPrefix}-price`}
               type="number"
               step="0.01"
+              inputMode="decimal"
+              aria-invalid={!!errors.price}
               {...register("price", { valueAsNumber: true })}
               placeholder="Ej: 4.00"
             />
@@ -138,8 +147,9 @@ export default function CreateServiceDialog() {
           </div>
 
           <div>
-            <Label>Descripción</Label>
+            <Label htmlFor={`${idPrefix}-description`}>Descripción</Label>
             <Textarea
+              id={`${idPrefix}-description`}
               {...register("description")}
               placeholder="Ej: Servicio principal peliculas y series enfocadas en la juventud"
             />
@@ -147,7 +157,7 @@ export default function CreateServiceDialog() {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Color de texto</Label>
+              <Label htmlFor={`${idPrefix}-text-color`}>Color de texto</Label>
               <HexColorPicker
                 color={textColor ?? "#111827"}
                 onChange={(color) =>
@@ -156,7 +166,12 @@ export default function CreateServiceDialog() {
                 className="mt-2! w-full!"
               />
               <Input
+                id={`${idPrefix}-text-color`}
                 className="mt-2"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                aria-invalid={!!errors.textColor}
                 value={textColor ?? "#111827"}
                 onChange={(e) =>
                   setValue("textColor", e.target.value, {
@@ -173,7 +188,7 @@ export default function CreateServiceDialog() {
             </div>
 
             <div>
-              <Label>Color de fondo</Label>
+              <Label htmlFor={`${idPrefix}-bg-color`}>Color de fondo</Label>
               <HexColorPicker
                 color={backgroundColor ?? "#f3f4f6"}
                 onChange={(color) =>
@@ -182,7 +197,12 @@ export default function CreateServiceDialog() {
                 className="mt-2! w-full!"
               />
               <Input
+                id={`${idPrefix}-bg-color`}
                 className="mt-2"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                aria-invalid={!!errors.backgroundColor}
                 value={backgroundColor ?? "#f3f4f6"}
                 onChange={(e) =>
                   setValue("backgroundColor", e.target.value, {

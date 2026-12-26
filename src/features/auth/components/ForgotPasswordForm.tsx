@@ -127,7 +127,7 @@ export default function ForgotPasswordForm() {
   const onSubmit = (data: ForgotPasswordFormValues) => mutation.mutate(data);
 
   return (
-    <div className="bg-background flex min-h-screen items-center justify-center p-6">
+    <div className="bg-background flex min-h-dvh items-center justify-center p-6">
       <div className="bg-card w-full max-w-md rounded-lg p-8 shadow-md">
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <FieldSet>
@@ -146,7 +146,11 @@ export default function ForgotPasswordForm() {
                     <Input
                       id="email"
                       type="email"
-                      autoComplete="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      enterKeyHint="done"
+                      required
+                      aria-invalid={fieldState.invalid}
                       placeholder="correo@ejemplo.com"
                       {...field}
                     />

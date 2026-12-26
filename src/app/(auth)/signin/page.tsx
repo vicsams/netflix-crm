@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import SignInForm from "@/features/auth/components/SignInForm";
 import VerifiedToast from "@/features/auth/components/VerifiedToast";
+
+export const metadata: Metadata = {
+  title: "Iniciar sesión | Lumina Play",
+};
 
 export default async function SignInPage({
   searchParams,

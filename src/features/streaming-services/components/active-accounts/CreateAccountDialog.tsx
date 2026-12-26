@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import useOnOpen from "@/shared/hooks/useOnOpen";
@@ -44,6 +44,7 @@ import { Spinner } from "@/shared/components/ui/spinner";
 import { CreateAccountFormValues } from "@/features/streaming-services/types/activeAccount";
 
 export default function CreateAccountDialog() {
+  const idPrefix = useId();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [date, setDate] = useState<Date | undefined>();
@@ -135,9 +136,16 @@ export default function CreateAccountDialog() {
           />
 
           <div>
-            <Label>Correo Electrónico</Label>
+            <Label htmlFor={`${idPrefix}-email`}>Correo Electrónico</Label>
             <Input
+              id={`${idPrefix}-email`}
               type="email"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              enterKeyHint="next"
+              aria-invalid={!!errors.email}
               {...register("email", {
                 required: "El correo electrónico es obligatorio",
               })}
@@ -149,9 +157,16 @@ export default function CreateAccountDialog() {
           </div>
 
           <div>
-            <Label>Contraseña</Label>
+            <Label htmlFor={`${idPrefix}-password`}>Contraseña</Label>
             <Input
+              id={`${idPrefix}-password`}
               type="text"
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="off"
+              enterKeyHint="next"
+              aria-invalid={!!errors.password}
               {...register("password", {
                 required: "La contraseña es obligatoria",
               })}
@@ -196,13 +211,14 @@ export default function CreateAccountDialog() {
             <Popover>
               <PopoverTrigger asChild>
                 <Button
+                  type="button"
                   variant={"outline"}
                   className={cn(
                     "w-full justify-start text-left font-normal",
                     !date && "text-muted-foreground",
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                   {date ? (
                     format(date, "PPP", { locale: es })
                   ) : (
@@ -222,7 +238,9 @@ export default function CreateAccountDialog() {
           </div>
 
           {serverError && (
-            <p className="text-destructive text-sm">{serverError}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {serverError}
+            </p>
           )}
 
           <div className="mt-4 flex justify-end gap-2">

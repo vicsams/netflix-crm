@@ -6,13 +6,24 @@ import { cn } from "@/shared/lib/utils";
 
 type TableProps = React.ComponentProps<"table"> & {
   containerClassName?: string;
+  containerProps?: React.ComponentProps<"div">;
 };
 
-function Table({ className, containerClassName, ...props }: TableProps) {
+function Table({
+  className,
+  containerClassName,
+  containerProps,
+  ...props
+}: TableProps) {
   return (
     <div
       data-slot="table-container"
-      className={cn("relative w-full overflow-x-auto", containerClassName)}
+      {...containerProps}
+      className={cn(
+        "relative w-full overflow-x-auto",
+        containerClassName,
+        containerProps?.className,
+      )}
     >
       <table
         data-slot="table"
@@ -69,10 +80,15 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   );
 }
 
-function TableHead({ className, ...props }: React.ComponentProps<"th">) {
+function TableHead({
+  className,
+  scope = "col",
+  ...props
+}: React.ComponentProps<"th">) {
   return (
     <th
       data-slot="table-head"
+      scope={scope}
       className={cn(
         "text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5",
         className,
