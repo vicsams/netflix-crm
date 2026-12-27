@@ -2,7 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Download, Search, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Search,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
@@ -27,6 +35,7 @@ import type { ServiceProps } from "@/features/streaming-services/types/service";
 import SalesList from "@/features/sales/components/SalesList";
 import CostsList from "@/features/sales/components/CostsList";
 import CreateCostDialog from "@/features/sales/components/CreateCostDialog";
+import ServiceProfitabilitySection from "@/features/sales/components/ServiceProfitabilitySection";
 import {
   salesColumns,
   type ServiceColors,
@@ -51,18 +60,75 @@ import { useMonthlyFinances } from "@/features/sales/hooks/useMonthlyFinances";
 const ALL_SERVICES = "ALL";
 type FinanceView = "SALES" | "COSTS";
 
+type DeltaTrend = {
+  text: string;
+  direction: "up" | "down" | "flat";
+  positive: boolean;
+};
+
+function computeDelta(
+  current: number,
+  previous: number,
+  prevLabel: string,
+  higherIsBetter = true,
+): DeltaTrend | null {
+  if (previous === 0) {
+    if (current === 0) return null;
+    return {
+      text: `Nuevo vs ${prevLabel}`,
+      direction: current > 0 ? "up" : "down",
+      positive: higherIsBetter ? current > 0 : current < 0,
+    };
+  }
+
+  const pct = Math.round(((current - previous) / Math.abs(previous)) * 100);
+  if (pct === 0) {
+    return { text: `0% vs ${prevLabel}`, direction: "flat", positive: true };
+  }
+  const direction = pct > 0 ? "up" : "down";
+  const sign = pct > 0 ? "+" : "";
+  return {
+    text: `${sign}${pct}% vs ${prevLabel}`,
+    direction,
+    positive: higherIsBetter ? pct > 0 : pct < 0,
+  };
+}
+
 function Tile({
   label,
   value,
   detail,
+  delta,
 }: {
   label: string;
   value: string;
   detail?: string;
+  delta?: DeltaTrend | null;
 }) {
   return (
     <div className="bg-muted flex flex-col gap-0.5 rounded-lg px-4 py-3">
-      <span className="text-muted-foreground text-xs">{label}</span>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground text-xs">{label}</span>
+        {delta && (
+          <span
+            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${
+              delta.direction === "flat"
+                ? "bg-background/50 text-muted-foreground"
+                : delta.positive
+                  ? "bg-emerald-500/15 text-emerald-400"
+                  : "bg-destructive/15 text-destructive"
+            }`}
+          >
+            {delta.direction === "up" && (
+              <TrendingUp aria-hidden="true" className="size-3" />
+            )}
+            {delta.direction === "down" && (
+              <TrendingDown aria-hidden="true" className="size-3" />
+            )}
+            {delta.text}
+          </span>
+        )}
+      </div>
       <span className="text-lg font-bold">{value}</span>
       {detail && (
         <span className="text-muted-foreground text-xs">{detail}</span>
@@ -79,7 +145,9 @@ export default function SalesSection() {
   const [service, setService] = useState(ALL_SERVICES);
   const [searchTerm, setSearchTerm] = useState("");
 
+  const prevMonth = shiftMonth(month, -1);
   const { salesQuery, costsQuery, isLoading } = useMonthlyFinances(month);
+  const prevFinances = useMonthlyFinances(prevMonth);
 
   const services = useQuery<ServiceProps[]>({
     queryKey: ["services"],
@@ -155,8 +223,66 @@ export default function SalesSection() {
     [filteredCosts],
   );
 
+  const prevSalesTotals = useMemo(() => {
+    const rows = prevFinances.salesQuery.data?.rows ?? [];
+    const matching = rows.filter(
+      (row) =>
+        (activeService === ALL_SERVICES || row.serviceName === activeService) &&
+        (!normalizedTerm ||
+          row.clientName.toLowerCase().includes(normalizedTerm)),
+    );
+    return totalsOf(matching);
+  }, [prevFinances.salesQuery.data, activeService, normalizedTerm]);
+
+  const prevCostsTotals = useMemo(() => {
+    const rows = prevFinances.costsQuery.data?.rows ?? [];
+    const matching = rows.filter((row) => {
+      const matchesService =
+        activeService === ALL_SERVICES || row.serviceName === activeService;
+      if (!matchesService) return false;
+      if (!normalizedTerm) return true;
+      const haystack = [row.note, row.accountEmail, row.serviceName]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(normalizedTerm);
+    });
+    return costTotalsOf(matching);
+  }, [prevFinances.costsQuery.data, activeService, normalizedTerm]);
+
   const profitBs = salesTotals.grossBs - costsTotals.amountBs;
   const profitUsdt = salesTotals.grossUsdt - costsTotals.amountUsdt;
+  const prevProfitUsdt = prevSalesTotals.grossUsdt - prevCostsTotals.amountUsdt;
+  const prevMonthShort = monthLabel(prevMonth, false).slice(0, 3);
+  const showDeltas = !prevFinances.isLoading;
+
+  const salesDelta = showDeltas
+    ? computeDelta(
+        salesTotals.grossUsdt,
+        prevSalesTotals.grossUsdt,
+        prevMonthShort,
+        true,
+      )
+    : null;
+  const costsDelta = showDeltas
+    ? computeDelta(
+        costsTotals.amountUsdt,
+        prevCostsTotals.amountUsdt,
+        prevMonthShort,
+        false,
+      )
+    : null;
+  const profitDelta = showDeltas
+    ? computeDelta(profitUsdt, prevProfitUsdt, prevMonthShort, true)
+    : null;
+  const countDelta = showDeltas
+    ? computeDelta(
+        salesTotals.count,
+        prevSalesTotals.count,
+        prevMonthShort,
+        true,
+      )
+    : null;
   const marginPercent =
     salesTotals.grossUsdt > 0
       ? Math.round((profitUsdt / salesTotals.grossUsdt) * 100)
@@ -250,6 +376,7 @@ export default function SalesSection() {
                 label="Ventas totales"
                 value={bs(salesTotals.grossBs)}
                 detail={usdt(salesTotals.grossUsdt)}
+                delta={salesDelta}
               />
               <Tile
                 label="Costos"
@@ -257,11 +384,13 @@ export default function SalesSection() {
                 detail={`${usdt(costsTotals.amountUsdt)} · ${costsTotals.count} ${
                   costsTotals.count === 1 ? "costo" : "costos"
                 }`}
+                delta={costsDelta}
               />
               <Tile
                 label="Ganancia neta"
                 value={bs(profitBs)}
                 detail={profitDetail}
+                delta={profitDelta}
               />
               <Tile
                 label="Número de ventas"
@@ -273,10 +402,22 @@ export default function SalesSection() {
                     ? "renovación"
                     : "renovaciones"
                 }`}
+                delta={countDelta}
               />
             </>
           )}
         </div>
+
+        {!isLoading && (
+          <ServiceProfitabilitySection
+            saleRows={saleRows}
+            costRows={costRows}
+            colors={colors}
+            activeService={activeService}
+            allServicesKey={ALL_SERVICES}
+            onSelectService={setService}
+          />
+        )}
 
         <search
           aria-label="Filtrar finanzas"
