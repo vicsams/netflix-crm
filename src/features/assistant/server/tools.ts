@@ -34,6 +34,10 @@ import {
   planRecordCost,
   planRenewAccount,
 } from "@/features/assistant/server/finances-and-accounts-agent";
+import {
+  executeAccountMigration,
+  planAccountMigration,
+} from "@/features/assistant/server/batch-operations";
 import { formatDate } from "@/shared/lib/date";
 
 export type AgentActionResult = {
@@ -2087,6 +2091,134 @@ export function createAssistantTools(userId: string) {
         value: { ok: output.ok, resumen: output.summary },
       }),
     }),
+
+    // =========================================================================
+    // FASE 4: OPERACIONES AVANZADAS EN LOTE
+    // =========================================================================
+
+    migrarClientesDeCuenta: tool({
+      description:
+        "Migra en lote las suscripciones vigentes de una cuenta matriz (por ejemplo, caída o vencida) hacia pantallas libres de otras cuentas activas del mismo servicio. Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        cuentaOrigenId: z.string().optional().describe("ID interno de la cuenta origen."),
+        correoCuentaOrigen: z
+          .string()
+          .optional()
+          .describe("Correo de la cuenta origen si el usuario lo indicó."),
+        incluirExpiradas: z
+          .boolean()
+          .optional()
+          .describe("Por defecto false (solo migra suscripciones vigentes/por vencer)."),
+      }),
+      execute: async (input): Promise<AgentActionResult> => {
+        const plan = await planAccountMigration(userId, input);
+        if (!plan.ok) {
+          return {
+            ok: false,
+            action: "No se pudo migrar la cuenta",
+            summary: plan.error,
+            candidates: plan.candidates,
+          };
+        }
+
+        const movedCount = await executeAccountMigration(plan);
+        return {
+          ok: true,
+          action: "Migración completada",
+          summary: `Se migraron ${movedCount} suscripción(es) de ${plan.source.service?.serviceName ?? "streaming"} a pantallas libres.`,
+          details: [
+            ...plan.moves.map(
+              (m) => `${m.clientName} → ${m.toAccountEmail} (${m.toProfileName})`,
+            ),
+            ...(plan.unplaced.length > 0
+              ? [`Sin cupo libre: ${plan.unplaced.join(", ")}`]
+              : []),
+          ],
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+        },
+      }),
+    }),
+
+    marcarRecordatoriosEnLote: tool({
+      description:
+        "Marca o desmarca como 'Recordatorio enviado' en lote a las suscripciones por vencer y/o vencidas (opcionalmente filtradas por servicio).",
+      inputSchema: z.object({
+        estado: z
+          .enum(["POR_VENCER", "VENCIDA", "AMBOS"])
+          .default("AMBOS")
+          .describe("Qué suscripciones incluir."),
+        servicio: z
+          .string()
+          .optional()
+          .describe("Filtrar por nombre del servicio (opcional)."),
+        recordado: z
+          .boolean()
+          .default(true)
+          .describe("true para marcar como recordadas, false para limpiar la marca."),
+      }),
+      execute: async ({
+        estado,
+        servicio,
+        recordado,
+      }): Promise<AgentActionResult> => {
+        const candidates = await prisma.subscription.findMany({
+          where: {
+            userId,
+            ...(servicio && { service: { serviceName: contains(servicio) } }),
+          },
+          select: {
+            id: true,
+            status: true,
+            expirationDate: true,
+            reminderSentAt: true,
+          },
+        });
+
+        const targetIds = candidates
+          .filter((sub) => {
+            const derived = getDerivedStatus(sub);
+            if (estado === "POR_VENCER") return derived === "NEAR_EXPIRATION";
+            if (estado === "VENCIDA") return derived === "EXPIRED";
+            return derived === "NEAR_EXPIRATION" || derived === "EXPIRED";
+          })
+          .filter((sub) => (recordado ? !sub.reminderSentAt : !!sub.reminderSentAt))
+          .map((sub) => sub.id);
+
+        if (targetIds.length === 0) {
+          return {
+            ok: true,
+            action: "Sin suscripciones por actualizar",
+            summary: recordado
+              ? "Todas las suscripciones en ese filtro ya estaban marcadas como recordadas (o no hay pendientes)."
+              : "No había marcas de recordatorio activas en ese filtro.",
+          };
+        }
+
+        await prisma.subscription.updateMany({
+          where: { id: { in: targetIds }, userId },
+          data: { reminderSentAt: recordado ? new Date() : null },
+        });
+
+        return {
+          ok: true,
+          action: recordado
+            ? "Recordatorios marcados en lote"
+            : "Recordatorios desmarcados en lote",
+          summary: `Se actualizaron ${targetIds.length} suscripción(es)${servicio ? ` de ${servicio}` : ""}.`,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: { ok: output.ok, resumen: output.summary },
+      }),
+    }),
   };
 }
 
@@ -2254,6 +2386,14 @@ export function createAssistantToolApprovals(
             : "."
         }`,
       };
+    },
+
+    migrarClientesDeCuenta: async (input) => {
+      const plan = await planAccountMigration(userId, input);
+      if (!plan.ok) {
+        return { type: "denied", reason: plan.error };
+      }
+      return { type: "user-approval", reason: plan.previewText };
     },
   };
 }

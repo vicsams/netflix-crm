@@ -2,7 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 import type { InferToolOutput } from "ai";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  MessageCircle,
+} from "lucide-react";
+import { toast } from "sonner";
 import {
   Table,
   TableBody,
@@ -13,6 +20,11 @@ import {
 } from "@/shared/components/ui/table";
 import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/features/subscriptions/components/table/columns";
+import ClientStatusMessageDialog from "@/features/subscriptions/components/ClientStatusMessageDialog";
+import { fetchClientStatuses } from "@/features/subscriptions/services/subscriptions";
+import { formatAccessCredentials } from "@/features/subscriptions/lib/credentials";
+import type { ClientStatus } from "@/features/subscriptions/types/clientStatus";
+import { copyToClipboard } from "@/shared/lib/clipboard";
 import { formatShortDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 export { TOOL_LABELS } from "@/features/assistant/lib/tool-meta";
@@ -96,6 +108,111 @@ function ServicesHint({ names }: { names?: string[] }) {
   return <>Servicios disponibles: {names.join(", ")}</>;
 }
 
+function SubscriptionQuickActions({
+  subscriptionId,
+  clientName,
+  compact = false,
+}: {
+  subscriptionId: string;
+  clientName?: string;
+  compact?: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const [messageTarget, setMessageTarget] = useState<ClientStatus | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const loadSubscription = async (): Promise<ClientStatus | null> => {
+    const cached = queryClient.getQueryData<ClientStatus[]>(["clientStatuses"]);
+    const foundCached = cached?.find((s) => s.id === subscriptionId);
+    if (foundCached) return foundCached;
+
+    setLoading(true);
+    try {
+      const fresh = await queryClient.fetchQuery<ClientStatus[]>({
+        queryKey: ["clientStatuses"],
+        queryFn: fetchClientStatuses,
+      });
+      const found = fresh.find((s) => s.id === subscriptionId) ?? null;
+      if (!found) {
+        toast.error("Esta suscripción ya no existe en el panel.");
+      }
+      return found;
+    } catch {
+      toast.error("No se pudieron cargar los datos de acceso.");
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopy = async () => {
+    const sub = await loadSubscription();
+    if (!sub) return;
+    const text = formatAccessCredentials({
+      email: sub.activeAccount?.email,
+      password: sub.activeAccount?.password,
+      profileName: sub.screen?.profileName,
+      profilePIN: sub.screen?.profilePIN,
+    });
+    copyToClipboard(text, "Acceso copiado al portapapeles");
+  };
+
+  const handleWhatsApp = async () => {
+    const sub = await loadSubscription();
+    if (!sub) return;
+    setMessageTarget(sub);
+  };
+
+  return (
+    <>
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size={compact ? "icon" : "sm"}
+          disabled={loading}
+          aria-label={`Copiar acceso${clientName ? ` de ${clientName}` : ""}`}
+          title="Copiar acceso"
+          onClick={handleCopy}
+          className={
+            compact ? "size-6 min-h-6 min-w-6" : "h-7 gap-1 px-2 text-xs"
+          }
+        >
+          <Copy aria-hidden="true" className="size-3.5" />
+          {!compact && <span>Copiar acceso</span>}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size={compact ? "icon" : "sm"}
+          disabled={loading}
+          aria-label={`Enviar WhatsApp${clientName ? ` a ${clientName}` : ""}`}
+          title="Enviar WhatsApp"
+          onClick={handleWhatsApp}
+          className={
+            compact
+              ? "size-6 min-h-6 min-w-6 text-green-500 hover:bg-green-500/10 hover:text-green-400"
+              : "h-7 gap-1 px-2 text-xs text-green-500 hover:bg-green-500/10 hover:text-green-400"
+          }
+        >
+          <MessageCircle aria-hidden="true" className="size-3.5" />
+          {!compact && <span>WhatsApp</span>}
+        </Button>
+      </div>
+
+      {messageTarget && (
+        <ClientStatusMessageDialog
+          open={!!messageTarget}
+          onOpenChange={(open) => {
+            if (!open) setMessageTarget(null);
+          }}
+          clientStatus={messageTarget}
+        />
+      )}
+    </>
+  );
+}
+
 function SubscriptionsResult({
   output,
 }: {
@@ -114,6 +231,7 @@ function SubscriptionsResult({
           <TableHead>Estado</TableHead>
           <TableHead>Vence</TableHead>
           <TableHead className="text-right">Monto</TableHead>
+          <TableHead className="w-px text-right">Acción</TableHead>
         </>
       }
       renderRow={(row) => (
@@ -134,6 +252,13 @@ function SubscriptionsResult({
           <TableCell>{shortDate(row.expirationDate)}</TableCell>
           <TableCell className="text-right">
             {row.amountBs === null ? "-" : `${formatMoney(row.amountBs)} Bs`}
+          </TableCell>
+          <TableCell className="text-right">
+            <SubscriptionQuickActions
+              subscriptionId={row.id}
+              clientName={row.clientName}
+              compact
+            />
           </TableCell>
         </TableRow>
       )}
@@ -467,6 +592,11 @@ function ActionReceiptCard({ output }: { output: AgentActionResult }) {
                 <li key={i}>• {line}</li>
               ))}
             </ul>
+          )}
+          {output.ok && output.subscriptionId && (
+            <div className="pt-1">
+              <SubscriptionQuickActions subscriptionId={output.subscriptionId} />
+            </div>
           )}
         </div>
       </div>
