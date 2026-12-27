@@ -246,7 +246,7 @@ export default function ClientStatusTable() {
             <Select value={searchField} onValueChange={setSearchField}>
               <SelectTrigger
                 aria-label="Campo de búsqueda"
-                className="bg-muted w-30 rounded-r-none"
+                className="bg-muted w-30 shrink-0 rounded-r-none"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -258,7 +258,7 @@ export default function ClientStatusTable() {
                 ))}
               </SelectContent>
             </Select>
-            <div className="relative w-80 max-sm:w-full">
+            <div className="relative min-w-0 flex-1 sm:w-80 sm:flex-none">
               <Search
                 aria-hidden="true"
                 className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
@@ -278,7 +278,7 @@ export default function ClientStatusTable() {
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded focus-visible:outline-2"
+                  className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-2"
                 >
                   <span className="sr-only">Limpiar búsqueda</span>
                   <X aria-hidden="true" className="h-4 w-4" />

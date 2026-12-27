@@ -64,32 +64,35 @@ PIN: ${formatPin(screen.profilePIN)}`;
     copyToClipboard(textToCopy, "Datos del perfil copiados");
   };
 
-  // No border: the card reads as a card by sitting one surface step above
-  // its section (muted on card), and one more on hover
+  const serviceColor = activeAccount.service?.backgroundColor ?? null;
+
   return (
-    <Item className="bg-muted hover:bg-secondary col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-xl p-0">
-      {/* Header in the service's exact colors, with the name and the menu */}
-      <div
-        className={`flex items-center justify-between gap-2 pr-2 pl-4 ${
-          activeAccount.service ? "" : "bg-secondary text-muted-foreground"
-        }`}
-        style={
-          activeAccount.service
-            ? {
-                backgroundColor:
-                  activeAccount.service.backgroundColor ?? "#f3f4f6",
-                color: activeAccount.service.textColor ?? "#111827",
-              }
-            : undefined
-        }
-      >
-        <p className="truncate text-base font-bold">
-          {activeAccount.service?.serviceName ?? "Sin servicio"}
-        </p>
+    <Item
+      className="bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border border-l-4 p-0 transition-colors"
+      style={serviceColor ? { borderLeftColor: serviceColor } : undefined}
+    >
+      {/* Subtle header: small color indicator dot + service name + actions menu */}
+      <div className="border-border/60 flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="size-2.5 shrink-0 rounded-full border border-white/10"
+            style={
+              serviceColor ? { backgroundColor: serviceColor } : undefined
+            }
+          />
+          <p
+            className={`truncate text-sm font-semibold ${
+              activeAccount.service ? "text-foreground" : "text-muted-foreground"
+            }`}
+          >
+            {activeAccount.service?.serviceName ?? "Sin servicio"}
+          </p>
+        </div>
         <ActiveAccountActions activeAccount={activeAccount} />
       </div>
 
-      <ItemContent className="p-4">
+      <ItemContent className="p-3.5">
         <div className="flex w-full flex-col justify-between sm:flex-row">
           <div>
             <ItemDescription className="text-foreground flex items-center gap-1">
@@ -163,7 +166,7 @@ PIN: ${formatPin(screen.profilePIN)}`;
                 const editButton = (
                   <button
                     type="button"
-                    className="focus-visible:outline-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-full py-1.5 pr-2 pl-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2"
+                    className="focus-visible:outline-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-lg py-1.5 pr-2 pl-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2"
                     onClick={() => setSelectedScreen(screenPayload)}
                   >
                     <span className="truncate">{screen.profileName}</span>
@@ -177,7 +180,7 @@ PIN: ${formatPin(screen.profilePIN)}`;
                 return (
                   <div
                     key={screen.id}
-                    className="group text-foreground flex items-center justify-between gap-1 rounded-full border transition-colors"
+                    className="group text-foreground bg-background/40 border-border/70 flex items-center justify-between gap-1 rounded-lg border transition-colors"
                   >
                     {isMobile ? (
                       editButton
@@ -194,7 +197,7 @@ PIN: ${formatPin(screen.profilePIN)}`;
                       variant="ghost"
                       size="icon"
                       aria-label={`Copiar datos del perfil ${screen.profileName}`}
-                      className="hover:bg-accent! h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-full"
+                      className="hover:bg-accent! h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-md"
                       onClick={() => handleCopyProfile(screenPayload)}
                     >
                       <Copy aria-hidden="true" className="h-4 w-4" />

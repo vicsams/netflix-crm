@@ -40,7 +40,7 @@ export default function ActiveAccountsSection() {
 
   return (
     <section
-      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none ${accountIsOpen ? "max-sm:max-h-94" : "max-sm:max-h-17 max-sm:overflow-y-hidden"}`}
+      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none max-sm:col-span-1 ${accountIsOpen ? "max-sm:max-h-94" : "max-sm:max-h-17 max-sm:overflow-y-hidden"}`}
     >
       <div className="bg-card sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-4">
         {isMobile ? (
@@ -50,7 +50,7 @@ export default function ActiveAccountsSection() {
               aria-expanded={accountIsOpen}
               aria-controls={contentId}
               onClick={handleAccountClick}
-              className="focus-visible:outline-ring flex items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="focus-visible:outline-ring flex items-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span>Correos Activos</span>
               <ChevronDown
@@ -69,11 +69,11 @@ export default function ActiveAccountsSection() {
 
       <div id={contentId}>
         {isLoading && (
-          <div className="grid grid-cols-2 gap-4 max-xl:grid-cols-1">
+          <div className="grid grid-cols-2 gap-4 px-4 pb-4 max-xl:grid-cols-1">
             {Array.from({ length: 4 }).map((_, index) => (
               <div
                 key={`account-skeleton-${index}`}
-                className="bg-muted rounded-xl p-4"
+                className="bg-muted rounded-lg p-4"
               >
                 <Skeleton className="mb-3 h-6 w-1/2" />
                 <Skeleton className="mb-2 h-4 w-3/4" />

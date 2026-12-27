@@ -48,7 +48,7 @@ export default function ServicesSection() {
 
   return (
     <section
-      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none max-sm:col-span-1 ${
         serviceIsOpen
           ? "max-sm:max-h-94"
           : "max-sm:max-h-17 max-sm:overflow-y-hidden"
@@ -62,7 +62,7 @@ export default function ServicesSection() {
               aria-expanded={serviceIsOpen}
               aria-controls={contentId}
               onClick={handleServiceClick}
-              className="focus-visible:outline-ring flex items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="focus-visible:outline-ring flex items-center gap-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <span>Servicios</span>
               <ChevronDown
@@ -86,7 +86,7 @@ export default function ServicesSection() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={`service-skeleton-${index}`}
-                className="bg-muted col-span-1 rounded-xl p-4"
+                className="bg-muted col-span-1 rounded-lg p-4"
               >
                 <Skeleton className="mb-3 h-6 w-2/3" />
                 <Skeleton className="h-4 w-1/2" />
@@ -117,7 +117,7 @@ export default function ServicesSection() {
               return (
                 <Item
                   key={service.id}
-                  className={`col-span-1 items-center rounded-xl shadow-md transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
+                  className={`col-span-1 items-center rounded-lg shadow-md transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
                   style={{
                     backgroundColor,
                     // transitionDelay: `${index * 60}ms`,

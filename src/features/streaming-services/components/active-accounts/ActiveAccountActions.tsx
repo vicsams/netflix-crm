@@ -144,8 +144,7 @@ export default function ActiveAccountActions({
         <DropdownMenuTrigger asChild>
           <Button
             variant="ghost"
-            // Takes the color of the card header it sits in (the service's)
-            className="h-8 w-8 p-0 text-current hover:bg-current/10 hover:text-current"
+            className="text-muted-foreground hover:text-foreground hover:bg-accent h-7 w-7 p-0"
           >
             <span className="sr-only">Abrir menú</span>
             <MoreHorizontal className="h-4 w-4" />

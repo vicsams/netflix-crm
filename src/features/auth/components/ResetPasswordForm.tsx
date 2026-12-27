@@ -76,7 +76,7 @@ export default function ResetPasswordForm({
 
   return (
     <div className="bg-background flex min-h-dvh items-center justify-center p-6">
-      <div className="bg-card w-full max-w-md rounded-lg shadow-md">
+      <div className="bg-card w-full max-w-md rounded-xl shadow-md">
         <Card className="border-0 shadow-none">
           <CardHeader className="text-left">
             <CardTitle className="text-xl">Reiniciar Contraseña</CardTitle>

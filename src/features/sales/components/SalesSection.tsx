@@ -326,7 +326,7 @@ export default function SalesSection() {
             </SelectContent>
           </Select>
 
-          <div className="relative w-72 max-sm:order-last max-sm:w-full">
+          <div className="relative w-full min-w-0 sm:w-72">
             <Search
               aria-hidden="true"
               className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
@@ -352,7 +352,7 @@ export default function SalesSection() {
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded focus-visible:outline-2"
+                className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-2"
               >
                 <span className="sr-only">Limpiar búsqueda</span>
                 <X aria-hidden="true" className="h-4 w-4" />
