@@ -49,11 +49,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
+import { AlertTriangle, CalendarIcon } from "lucide-react";
 import { isBefore, isSameDay, startOfToday } from "date-fns";
 import { formatDate } from "@/shared/lib/date";
 import { formatPin } from "@/shared/lib/pin";
 import { UpdateClientStatusDialogProps } from "@/features/subscriptions/types/clientStatus";
+import { getAccountScreenStats } from "@/features/streaming-services/components/active-accounts/ActiveAccountCard";
 
 function toDate(value?: string | null) {
   return value ? new Date(value) : undefined;
@@ -150,6 +151,12 @@ export default function UpdateClientStatusDialog({
       selectedAccountId ? fetchScreens(selectedAccountId) : Promise.resolve([]),
     enabled: !!selectedAccountId,
   });
+
+  const selectedScreen =
+    screens.data?.find((screen) => screen.id === selectedScreenId) ?? null;
+  const otherScreenOccupants = (selectedScreen?.occupants ?? []).filter(
+    (occupant) => occupant.subscriptionId !== clientStatus.id,
+  );
 
   useEffect(() => {
     if (!selectedAccountId || !screens.data || !selectedScreenId) return;
@@ -297,11 +304,19 @@ export default function UpdateClientStatusDialog({
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Cuentas Activas</SelectLabel>
-                    {activeAccounts.data?.map((account: ActiveAccountProps) => (
-                      <SelectItem key={account.id} value={account.id}>
-                        {account.email}
-                      </SelectItem>
-                    ))}
+                    {activeAccounts.data?.map((account: ActiveAccountProps) => {
+                      const stats = getAccountScreenStats(account);
+                      const suffix =
+                        stats.total > 0
+                          ? ` (${stats.free}/${stats.total} ${stats.free === 1 ? "libre" : "libres"})`
+                          : " (sin pantallas)";
+                      return (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.email}
+                          {suffix}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -374,12 +389,21 @@ export default function UpdateClientStatusDialog({
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Perfiles</SelectLabel>
-                    {screens.data?.map((screen: ScreenProps) => (
-                      <SelectItem key={screen.id} value={screen.id}>
-                        {screen.profileName} (PIN:{" "}
-                        {formatPin(screen.profilePIN)})
-                      </SelectItem>
-                    ))}
+                    {screens.data?.map((screen: ScreenProps) => {
+                      const occupants = (screen.occupants ?? []).filter(
+                        (o) => o.subscriptionId !== clientStatus.id,
+                      );
+                      const availabilityText =
+                        occupants.length > 0
+                          ? `Ocupado: ${occupants.map((o) => o.clientName).join(", ")}`
+                          : "Libre";
+                      return (
+                        <SelectItem key={screen.id} value={screen.id}>
+                          {screen.profileName} (PIN:{" "}
+                          {formatPin(screen.profilePIN)}) · {availabilityText}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -390,6 +414,26 @@ export default function UpdateClientStatusDialog({
               )}
             </div>
           </div>
+
+          {otherScreenOccupants.length > 0 && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+            >
+              <AlertTriangle
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-amber-400"
+              />
+              <p>
+                Este perfil ya está asignado a{" "}
+                <span className="font-semibold">
+                  {otherScreenOccupants.map((o) => o.clientName).join(", ")}
+                </span>
+                . Puedes guardar si comparten perfil o si reemplazará al cliente
+                anterior.
+              </p>
+            </div>
+          )}
 
           <div>
             <Label>Fecha de vencimiento</Label>

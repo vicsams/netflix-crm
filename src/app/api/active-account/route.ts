@@ -4,6 +4,7 @@ import { requireUser } from "@/shared/lib/session";
 import { decryptSecret, encryptSecret } from "@/shared/lib/crypto";
 import { isUniqueViolation } from "@/shared/lib/db-errors";
 import { buildCost, costInputSchema } from "@/features/sales/server/costs";
+import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 
 export async function POST(req: Request) {
   try {
@@ -170,7 +171,23 @@ export async function GET(req: Request) {
         costAmount: true,
         costCurrency: true,
         screens: {
-          select: { id: true, profileName: true, profilePIN: true },
+          orderBy: { profileName: "asc" },
+          select: {
+            id: true,
+            profileName: true,
+            profilePIN: true,
+            subscriptions: {
+              where: { userId, status: { not: "EXPIRED" } },
+              select: {
+                id: true,
+                clientId: true,
+                status: true,
+                expirationDate: true,
+                purchaseDate: true,
+                client: { select: { clientName: true } },
+              },
+            },
+          },
         },
       },
     });
@@ -178,6 +195,26 @@ export async function GET(req: Request) {
       accounts.map((account) => ({
         ...account,
         password: decryptSecret(account.password),
+        screens: account.screens.map((screen) => ({
+          id: screen.id,
+          profileName: screen.profileName,
+          profilePIN: screen.profilePIN,
+          occupants: screen.subscriptions
+            .filter(
+              (sub) =>
+                getDerivedStatus({
+                  status: sub.status,
+                  expirationDate: sub.expirationDate?.toISOString() ?? null,
+                }) !== "EXPIRED",
+            )
+            .map((sub) => ({
+              subscriptionId: sub.id,
+              clientId: sub.clientId,
+              clientName: sub.client.clientName,
+              expirationDate: sub.expirationDate?.toISOString() ?? null,
+              status: sub.status,
+            })),
+        })),
       })),
       { status: 200 },
     );

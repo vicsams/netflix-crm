@@ -44,6 +44,7 @@ export type SubscriptionMinAggregateOutputType = {
   purchaseDate: Date | null
   amount: number | null
   status: $Enums.ClientStatusEnum | null
+  reminderSentAt: Date | null
   userId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -59,6 +60,7 @@ export type SubscriptionMaxAggregateOutputType = {
   purchaseDate: Date | null
   amount: number | null
   status: $Enums.ClientStatusEnum | null
+  reminderSentAt: Date | null
   userId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -74,6 +76,7 @@ export type SubscriptionCountAggregateOutputType = {
   purchaseDate: number
   amount: number
   status: number
+  reminderSentAt: number
   userId: number
   createdAt: number
   updatedAt: number
@@ -99,6 +102,7 @@ export type SubscriptionMinAggregateInputType = {
   purchaseDate?: true
   amount?: true
   status?: true
+  reminderSentAt?: true
   userId?: true
   createdAt?: true
   updatedAt?: true
@@ -114,6 +118,7 @@ export type SubscriptionMaxAggregateInputType = {
   purchaseDate?: true
   amount?: true
   status?: true
+  reminderSentAt?: true
   userId?: true
   createdAt?: true
   updatedAt?: true
@@ -129,6 +134,7 @@ export type SubscriptionCountAggregateInputType = {
   purchaseDate?: true
   amount?: true
   status?: true
+  reminderSentAt?: true
   userId?: true
   createdAt?: true
   updatedAt?: true
@@ -231,6 +237,7 @@ export type SubscriptionGroupByOutputType = {
   purchaseDate: Date
   amount: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt: Date | null
   userId: string
   createdAt: Date
   updatedAt: Date
@@ -269,6 +276,7 @@ export type SubscriptionWhereInput = {
   purchaseDate?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   amount?: Prisma.IntNullableFilter<"Subscription"> | number | null
   status?: Prisma.EnumClientStatusEnumFilter<"Subscription"> | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.DateTimeNullableFilter<"Subscription"> | Date | string | null
   userId?: Prisma.StringFilter<"Subscription"> | string
   createdAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
@@ -290,6 +298,7 @@ export type SubscriptionOrderByWithRelationInput = {
   purchaseDate?: Prisma.SortOrder
   amount?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  reminderSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -314,6 +323,7 @@ export type SubscriptionWhereUniqueInput = Prisma.AtLeast<{
   purchaseDate?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   amount?: Prisma.IntNullableFilter<"Subscription"> | number | null
   status?: Prisma.EnumClientStatusEnumFilter<"Subscription"> | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.DateTimeNullableFilter<"Subscription"> | Date | string | null
   userId?: Prisma.StringFilter<"Subscription"> | string
   createdAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
@@ -335,6 +345,7 @@ export type SubscriptionOrderByWithAggregationInput = {
   purchaseDate?: Prisma.SortOrder
   amount?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  reminderSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -358,6 +369,7 @@ export type SubscriptionScalarWhereWithAggregatesInput = {
   purchaseDate?: Prisma.DateTimeWithAggregatesFilter<"Subscription"> | Date | string
   amount?: Prisma.IntNullableWithAggregatesFilter<"Subscription"> | number | null
   status?: Prisma.EnumClientStatusEnumWithAggregatesFilter<"Subscription"> | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Subscription"> | Date | string | null
   userId?: Prisma.StringWithAggregatesFilter<"Subscription"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Subscription"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Subscription"> | Date | string
@@ -369,6 +381,7 @@ export type SubscriptionCreateInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutSubscriptionsInput
@@ -389,6 +402,7 @@ export type SubscriptionUncheckedCreateInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -401,6 +415,7 @@ export type SubscriptionUpdateInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -421,6 +436,7 @@ export type SubscriptionUncheckedUpdateInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -437,6 +453,7 @@ export type SubscriptionCreateManyInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -448,6 +465,7 @@ export type SubscriptionUpdateManyMutationInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -462,6 +480,7 @@ export type SubscriptionUncheckedUpdateManyInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -487,6 +506,7 @@ export type SubscriptionCountOrderByAggregateInput = {
   purchaseDate?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  reminderSentAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -506,6 +526,7 @@ export type SubscriptionMaxOrderByAggregateInput = {
   purchaseDate?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  reminderSentAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -521,6 +542,7 @@ export type SubscriptionMinOrderByAggregateInput = {
   purchaseDate?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  reminderSentAt?: Prisma.SortOrder
   userId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -771,6 +793,7 @@ export type SubscriptionCreateWithoutUserInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutSubscriptionsInput
@@ -790,6 +813,7 @@ export type SubscriptionUncheckedCreateWithoutUserInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutSubscriptionInput
@@ -834,6 +858,7 @@ export type SubscriptionScalarWhereInput = {
   purchaseDate?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   amount?: Prisma.IntNullableFilter<"Subscription"> | number | null
   status?: Prisma.EnumClientStatusEnumFilter<"Subscription"> | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.DateTimeNullableFilter<"Subscription"> | Date | string | null
   userId?: Prisma.StringFilter<"Subscription"> | string
   createdAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subscription"> | Date | string
@@ -845,6 +870,7 @@ export type SubscriptionCreateWithoutServiceInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutSubscriptionsInput
@@ -863,6 +889,7 @@ export type SubscriptionUncheckedCreateWithoutServiceInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -901,6 +928,7 @@ export type SubscriptionCreateWithoutActiveAccountInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutSubscriptionsInput
@@ -919,6 +947,7 @@ export type SubscriptionUncheckedCreateWithoutActiveAccountInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -957,6 +986,7 @@ export type SubscriptionCreateWithoutScreenInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutSubscriptionsInput
@@ -975,6 +1005,7 @@ export type SubscriptionUncheckedCreateWithoutScreenInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1013,6 +1044,7 @@ export type SubscriptionCreateWithoutClientInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   activeAccount: Prisma.ActiveAccountCreateNestedOneWithoutSubscriptionsInput
@@ -1031,6 +1063,7 @@ export type SubscriptionUncheckedCreateWithoutClientInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1069,6 +1102,7 @@ export type SubscriptionCreateWithoutSalesInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   client: Prisma.ClientCreateNestedOneWithoutSubscriptionsInput
@@ -1088,6 +1122,7 @@ export type SubscriptionUncheckedCreateWithoutSalesInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1115,6 +1150,7 @@ export type SubscriptionUpdateWithoutSalesInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -1134,6 +1170,7 @@ export type SubscriptionUncheckedUpdateWithoutSalesInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1149,6 +1186,7 @@ export type SubscriptionCreateManyUserInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1159,6 +1197,7 @@ export type SubscriptionUpdateWithoutUserInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -1178,6 +1217,7 @@ export type SubscriptionUncheckedUpdateWithoutUserInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sales?: Prisma.SaleUncheckedUpdateManyWithoutSubscriptionNestedInput
@@ -1193,6 +1233,7 @@ export type SubscriptionUncheckedUpdateManyWithoutUserInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1206,6 +1247,7 @@ export type SubscriptionCreateManyServiceInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1217,6 +1259,7 @@ export type SubscriptionUpdateWithoutServiceInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -1235,6 +1278,7 @@ export type SubscriptionUncheckedUpdateWithoutServiceInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1250,6 +1294,7 @@ export type SubscriptionUncheckedUpdateManyWithoutServiceInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1264,6 +1309,7 @@ export type SubscriptionCreateManyActiveAccountInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1275,6 +1321,7 @@ export type SubscriptionUpdateWithoutActiveAccountInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -1293,6 +1340,7 @@ export type SubscriptionUncheckedUpdateWithoutActiveAccountInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1308,6 +1356,7 @@ export type SubscriptionUncheckedUpdateManyWithoutActiveAccountInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1322,6 +1371,7 @@ export type SubscriptionCreateManyScreenInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1333,6 +1383,7 @@ export type SubscriptionUpdateWithoutScreenInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   client?: Prisma.ClientUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -1351,6 +1402,7 @@ export type SubscriptionUncheckedUpdateWithoutScreenInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1366,6 +1418,7 @@ export type SubscriptionUncheckedUpdateManyWithoutScreenInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1380,6 +1433,7 @@ export type SubscriptionCreateManyClientInput = {
   purchaseDate?: Date | string
   amount?: number | null
   status: $Enums.ClientStatusEnum
+  reminderSentAt?: Date | string | null
   userId: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1391,6 +1445,7 @@ export type SubscriptionUpdateWithoutClientInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   activeAccount?: Prisma.ActiveAccountUpdateOneRequiredWithoutSubscriptionsNestedInput
@@ -1409,6 +1464,7 @@ export type SubscriptionUncheckedUpdateWithoutClientInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1424,6 +1480,7 @@ export type SubscriptionUncheckedUpdateManyWithoutClientInput = {
   purchaseDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   amount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   status?: Prisma.EnumClientStatusEnumFieldUpdateOperationsInput | $Enums.ClientStatusEnum
+  reminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1470,6 +1527,7 @@ export type SubscriptionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   purchaseDate?: boolean
   amount?: boolean
   status?: boolean
+  reminderSentAt?: boolean
   userId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1492,6 +1550,7 @@ export type SubscriptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   purchaseDate?: boolean
   amount?: boolean
   status?: boolean
+  reminderSentAt?: boolean
   userId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1512,6 +1571,7 @@ export type SubscriptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   purchaseDate?: boolean
   amount?: boolean
   status?: boolean
+  reminderSentAt?: boolean
   userId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1532,12 +1592,13 @@ export type SubscriptionSelectScalar = {
   purchaseDate?: boolean
   amount?: boolean
   status?: boolean
+  reminderSentAt?: boolean
   userId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clientId" | "activeAccountId" | "serviceId" | "screenId" | "expirationDate" | "purchaseDate" | "amount" | "status" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["subscription"]>
+export type SubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "clientId" | "activeAccountId" | "serviceId" | "screenId" | "expirationDate" | "purchaseDate" | "amount" | "status" | "reminderSentAt" | "userId" | "createdAt" | "updatedAt", ExtArgs["result"]["subscription"]>
 export type SubscriptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   client?: boolean | Prisma.ClientDefaultArgs<ExtArgs>
   activeAccount?: boolean | Prisma.ActiveAccountDefaultArgs<ExtArgs>
@@ -1582,6 +1643,7 @@ export type $SubscriptionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     purchaseDate: Date
     amount: number | null
     status: $Enums.ClientStatusEnum
+    reminderSentAt: Date | null
     userId: string
     createdAt: Date
     updatedAt: Date
@@ -2023,6 +2085,7 @@ export interface SubscriptionFieldRefs {
   readonly purchaseDate: Prisma.FieldRef<"Subscription", 'DateTime'>
   readonly amount: Prisma.FieldRef<"Subscription", 'Int'>
   readonly status: Prisma.FieldRef<"Subscription", 'ClientStatusEnum'>
+  readonly reminderSentAt: Prisma.FieldRef<"Subscription", 'DateTime'>
   readonly userId: Prisma.FieldRef<"Subscription", 'String'>
   readonly createdAt: Prisma.FieldRef<"Subscription", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Subscription", 'DateTime'>

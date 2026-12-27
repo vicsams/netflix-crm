@@ -4,6 +4,7 @@ import { requireUser } from "@/shared/lib/session";
 import { ClientStatusEnum } from "@/shared/lib/generated/prisma/enums";
 import { createClientStatusRequestSchema } from "@/features/subscriptions/schemas";
 import { buildSale, parseSaleInput } from "@/features/sales/server/sales";
+import { decryptSecret } from "@/shared/lib/crypto";
 
 function normalizePhoneNumber(phone: string) {
   return phone.trim();
@@ -95,20 +96,21 @@ export async function POST(req: Request) {
         : null;
 
     const actualAmount = typeof amount === "number" ? amount : null;
-    let resolvedClientId = clientId;
+    let resolvedClientId = clientId?.trim() || "";
 
-    if (!resolvedClientId && phoneNumber && clientName) {
+    if (!resolvedClientId && phoneNumber?.trim() && clientName?.trim()) {
       const normalizedPhoneNumber = normalizePhoneNumber(phoneNumber);
+      const normalizedClientName = clientName.trim();
 
       const client = await prisma.client.upsert({
         where: {
           userId_phoneNumber: { userId, phoneNumber: normalizedPhoneNumber },
         },
         update: {
-          clientName,
+          clientName: normalizedClientName,
         },
         create: {
-          clientName,
+          clientName: normalizedClientName,
           phoneNumber: normalizedPhoneNumber,
           userId,
         },
@@ -244,6 +246,7 @@ export async function GET(req: Request) {
           select: {
             id: true,
             email: true,
+            password: true,
             expirationDate: true,
             costAmount: true,
             costCurrency: true,
@@ -262,9 +265,15 @@ export async function GET(req: Request) {
       },
     });
 
-    // Map enum values to a more friendly string if desired
+    // Map enum values and decrypt owner account password for quick access copy
     const mapped = items.map((it) => ({
       ...it,
+      activeAccount: it.activeAccount
+        ? {
+            ...it.activeAccount,
+            password: decryptSecret(it.activeAccount.password),
+          }
+        : null,
       clientName: it.client.clientName,
       phoneNumber: it.client.phoneNumber,
       status: it.status,

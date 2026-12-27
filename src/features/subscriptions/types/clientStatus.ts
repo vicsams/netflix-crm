@@ -12,6 +12,7 @@ export type ClientStatus = {
   activeAccount?: {
     id: string;
     email: string;
+    password?: string;
     costAmount?: number | null;
     costCurrency?: "BS" | "USDT" | null;
   } | null;
@@ -26,6 +27,7 @@ export type ClientStatus = {
   screen?: { id: string; profileName: string; profilePIN: number } | null;
   expirationDate?: string | null;
   purchaseDate?: string | null;
+  reminderSentAt?: string | null;
   amount?: number | null;
   status: string;
   createdAt?: string;

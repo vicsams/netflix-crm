@@ -3,7 +3,7 @@
 import { useId, useState, useMemo } from "react";
 import { format, differenceInDays } from "date-fns";
 import { es } from "date-fns/locale";
-import { CalendarIcon } from "lucide-react";
+import { AlertTriangle, CalendarIcon, UserPlus, Users } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { refreshAfterChange } from "@/shared/lib/refresh";
 import { formatPin } from "@/shared/lib/pin";
@@ -65,6 +65,7 @@ import { ScreenProps } from "@/features/streaming-services/types/screen";
 import { Client } from "@/features/clients/types/client";
 import { emptyAsNull } from "@/shared/lib/forms";
 import AmountNotice from "@/features/subscriptions/components/AmountNotice";
+import { getAccountScreenStats } from "@/features/streaming-services/components/active-accounts/ActiveAccountCard";
 
 export type CreateClientStatusDialogProps = {
   onCreated?: (item: CreateClientStatusPayload) => void;
@@ -89,7 +90,10 @@ export default function CreateClientStatusDialog({
   } = useForm<CreateClientStatusValues>({
     resolver: zodResolver(createClientStatusSchema),
     defaultValues: {
+      clientMode: "EXISTING",
       clientId: "",
+      clientName: "",
+      phoneNumber: "",
       activeAccountId: "",
       serviceId: "",
       screenId: "",
@@ -100,6 +104,7 @@ export default function CreateClientStatusDialog({
     },
   });
 
+  const clientMode = useWatch({ control, name: "clientMode" });
   const selectedAccountId = useWatch({ control, name: "activeAccountId" });
   const selectedServiceId = useWatch({ control, name: "serviceId" });
   const selectedPriceSource = useWatch({ control, name: "priceSource" });
@@ -210,6 +215,10 @@ export default function CreateClientStatusDialog({
   const selectedClient =
     clients.find((client) => client.id === selectedClientId) ?? null;
 
+  const selectedScreen =
+    screens.find((screen) => screen.id === selectedScreenId) ?? null;
+  const selectedScreenOccupants = selectedScreen?.occupants ?? [];
+
   // Without a rate the amount is not real yet, so saving is blocked; a real
   // 0 Bs net is allowed but flagged (no earnings get recorded for it)
   const waitingForRate = calculatedAmount?.waitingForRate ?? false;
@@ -225,8 +234,14 @@ export default function CreateClientStatusDialog({
       expirationDate = date.toISOString();
     }
 
+    const isNewClient = data.clientMode === "NEW";
+
     mutation.mutate({
-      clientId: data.clientId,
+      clientId: isNewClient ? "" : (data.clientId ?? ""),
+      ...(isNewClient && {
+        clientName: data.clientName?.trim(),
+        phoneNumber: data.phoneNumber?.trim(),
+      }),
       activeAccountId: data.activeAccountId,
       serviceId: data.serviceId,
       screenId: data.screenId,
@@ -243,11 +258,11 @@ export default function CreateClientStatusDialog({
         <Button variant="outline">Nueva Suscripción</Button>
       </DialogTrigger>
 
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Crear suscripción</DialogTitle>
           <DialogDescription>
-            Seleccione un cliente existente y complete los datos de la
+            Elige un cliente existente o registra uno nuevo para asignar la
             suscripción.
           </DialogDescription>
         </DialogHeader>
@@ -256,44 +271,127 @@ export default function CreateClientStatusDialog({
           onSubmit={handleSubmit(onSubmit)}
           className="grid grid-cols-2 gap-3"
         >
-          <div className="col-span-2">
-            <Label>Cliente</Label>
-            <Select
-              value={selectedClientId || undefined}
-              onValueChange={(value) =>
-                setValue("clientId", value, { shouldValidate: true })
-              }
-              disabled={clients.length === 0}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Seleccionar cliente" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup className="max-h-70 overflow-y-auto">
-                  <SelectLabel className="bg-popover! sticky top-0 z-999">
-                    Clientes
-                  </SelectLabel>
-                  {clients.map((client) => (
-                    <SelectItem key={client.id} value={client.id}>
-                      {client.clientName} ({client.phoneNumber})
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <p className="text-muted-foreground mt-1 text-xs">
-              Si no encuentras el cliente, crealo primero en la pestaña
-              Clientes.
-            </p>
-            {errors.clientId && (
-              <p className="text-destructive text-sm">
-                {errors.clientId.message}
-              </p>
+          <div className="col-span-2 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label>Cliente</Label>
+              <div
+                role="group"
+                aria-label="Modo de cliente"
+                className="bg-muted inline-flex rounded-lg p-0.5"
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={clientMode === "EXISTING" ? "default" : "ghost"}
+                  aria-pressed={clientMode === "EXISTING"}
+                  onClick={() => {
+                    setValue("clientMode", "EXISTING", {
+                      shouldValidate: false,
+                    });
+                    setValue("clientName", "");
+                    setValue("phoneNumber", "");
+                  }}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <Users aria-hidden="true" className="size-3.5" />
+                  Existente
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={clientMode === "NEW" ? "default" : "ghost"}
+                  aria-pressed={clientMode === "NEW"}
+                  onClick={() => {
+                    setValue("clientMode", "NEW", { shouldValidate: false });
+                    setValue("clientId", "");
+                  }}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <UserPlus aria-hidden="true" className="size-3.5" />
+                  Nuevo cliente
+                </Button>
+              </div>
+            </div>
+
+            {clientMode === "EXISTING" ? (
+              <>
+                <Select
+                  value={selectedClientId || undefined}
+                  onValueChange={(value) =>
+                    setValue("clientId", value, { shouldValidate: true })
+                  }
+                  disabled={clients.length === 0}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue
+                      placeholder={
+                        clients.length === 0
+                          ? "Aún no tienes clientes — usa Nuevo cliente"
+                          : "Seleccionar cliente"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup className="max-h-70 overflow-y-auto">
+                      <SelectLabel className="bg-popover! sticky top-0 z-999">
+                        Clientes
+                      </SelectLabel>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          {client.clientName} ({client.phoneNumber})
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                {errors.clientId && (
+                  <p className="text-destructive text-sm">
+                    {errors.clientId.message}
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+                <div>
+                  <Label htmlFor={`${idPrefix}-new-client-name`}>
+                    Nombre del cliente
+                  </Label>
+                  <Input
+                    id={`${idPrefix}-new-client-name`}
+                    placeholder="Ej: María González"
+                    aria-invalid={!!errors.clientName}
+                    {...register("clientName")}
+                  />
+                  {errors.clientName && (
+                    <p className="text-destructive mt-1 text-xs">
+                      {errors.clientName.message}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor={`${idPrefix}-new-client-phone`}>
+                    Teléfono (WhatsApp)
+                  </Label>
+                  <Input
+                    id={`${idPrefix}-new-client-phone`}
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="Ej: +58 414 1234567"
+                    aria-invalid={!!errors.phoneNumber}
+                    {...register("phoneNumber")}
+                  />
+                  {errors.phoneNumber && (
+                    <p className="text-destructive mt-1 text-xs">
+                      {errors.phoneNumber.message}
+                    </p>
+                  )}
+                </div>
+              </div>
             )}
           </div>
 
           <div className="col-span-2 grid grid-cols-2 gap-4">
-            {selectedClientId ? (
+            {clientMode === "EXISTING" && selectedClientId ? (
               <div className="col-span-1">
                 <Label htmlFor={`${idPrefix}-phone`}>Número de teléfono</Label>
                 <Input
@@ -304,11 +402,15 @@ export default function CreateClientStatusDialog({
                   disabled
                 />
               </div>
-            ) : (
-              <div></div>
-            )}
+            ) : null}
 
-            <div className="col-span-1">
+            <div
+              className={
+                clientMode === "EXISTING" && selectedClientId
+                  ? "col-span-1"
+                  : "col-span-2"
+              }
+            >
               <Label>Cuenta activa</Label>
               <Select
                 value={selectedAccountId || ""}
@@ -331,11 +433,19 @@ export default function CreateClientStatusDialog({
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Cuentas activas</SelectLabel>
-                    {accounts.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.email}
-                      </SelectItem>
-                    ))}
+                    {accounts.map((a) => {
+                      const stats = getAccountScreenStats(a);
+                      const suffix =
+                        stats.total > 0
+                          ? ` (${stats.free}/${stats.total} ${stats.free === 1 ? "libre" : "libres"})`
+                          : " (sin pantallas)";
+                      return (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.email}
+                          {suffix}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -400,11 +510,19 @@ export default function CreateClientStatusDialog({
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>Pantallas de la cuenta</SelectLabel>
-                    {screens.map((s) => (
-                      <SelectItem key={s.id} value={s.id}>
-                        {s.profileName} (PIN: {formatPin(s.profilePIN)})
-                      </SelectItem>
-                    ))}
+                    {screens.map((s) => {
+                      const occupants = s.occupants ?? [];
+                      const availabilityText =
+                        occupants.length > 0
+                          ? `Ocupado: ${occupants.map((o) => o.clientName).join(", ")}`
+                          : "Libre";
+                      return (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.profileName} (PIN: {formatPin(s.profilePIN)}) ·{" "}
+                          {availabilityText}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -415,6 +533,26 @@ export default function CreateClientStatusDialog({
               )}
             </div>
           </div>
+
+          {selectedScreenOccupants.length > 0 && (
+            <div
+              role="status"
+              className="col-span-2 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300"
+            >
+              <AlertTriangle
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-amber-400"
+              />
+              <p>
+                Este perfil ya está asignado a{" "}
+                <span className="font-semibold">
+                  {selectedScreenOccupants.map((o) => o.clientName).join(", ")}
+                </span>
+                . Puedes continuar si comparten perfil o si el cliente anterior
+                no renovará.
+              </p>
+            </div>
+          )}
 
           <div className="col-span-2 flex flex-col">
             <Label>Fecha de expiración</Label>

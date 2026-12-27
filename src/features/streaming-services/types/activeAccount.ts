@@ -1,4 +1,13 @@
+import type { ScreenOccupant } from "./screen";
+
 export type AccountCostCurrency = "BS" | "USDT";
+
+export type ActiveAccountScreen = {
+  id: string;
+  profileName: string;
+  profilePIN: number;
+  occupants?: ScreenOccupant[];
+};
 
 export type ActiveAccountProps = {
   id: string;
@@ -14,7 +23,7 @@ export type ActiveAccountProps = {
   expirationDate: Date;
   costAmount?: number | null;
   costCurrency?: AccountCostCurrency | null;
-  screens?: { id: string; profileName: string; profilePIN: number }[];
+  screens?: ActiveAccountScreen[];
 };
 
 export interface ActiveAccountActionsProps {

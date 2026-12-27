@@ -5,12 +5,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { refreshAfterChange } from "@/shared/lib/refresh";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
+import { copyToClipboard } from "@/shared/lib/clipboard";
+import { formatAccessCredentials } from "@/features/subscriptions/lib/credentials";
 import { deleteClientStatus } from "@/features/subscriptions/services/subscriptions";
 import UpdateClientStatusDialog from "@/features/subscriptions/components/UpdateClientStatusDialog";
 import ClientStatusRenewDialog from "@/features/subscriptions/components/ClientStatusRenewDialog";
 import ClientStatusMessageDialog from "@/features/subscriptions/components/ClientStatusMessageDialog";
 import { Button } from "@/shared/components/ui/button";
 import {
+  Copy,
   Pencil,
   Trash,
   CreditCard,
@@ -47,6 +50,16 @@ export default function ClientStatusActions({
   const [showRenewDialog, setShowRenewDialog] = useState(false);
   const [showMessageDialog, setShowMessageDialog] = useState(false);
   const queryClient = useQueryClient();
+
+  const handleCopyCredentials = () => {
+    const text = formatAccessCredentials({
+      email: clientStatus.activeAccount?.email,
+      password: clientStatus.activeAccount?.password,
+      profileName: clientStatus.screen?.profileName,
+      profilePIN: clientStatus.screen?.profilePIN,
+    });
+    copyToClipboard(text, "Acceso copiado al portapapeles");
+  };
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -124,37 +137,49 @@ export default function ClientStatusActions({
       </AlertDialog>
 
       {variant === "buttons" ? (
-        <div className="grid grid-cols-4 gap-2">
-          <Button
-            onClick={() => setShowMessageDialog(true)}
-            className="flex h-auto flex-col gap-1 bg-green-700 py-2 text-xs text-white hover:bg-green-800"
-          >
-            <MessageCircle className="h-4 w-4" />
-            WhatsApp
-          </Button>
-          <Button
-            onClick={() => setShowRenewDialog(true)}
-            className="flex h-auto flex-col gap-1 py-2 text-xs"
-          >
-            <CreditCard className="h-4 w-4" />
-            Renovar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setShowUpdateDialog(true)}
-            className="flex h-auto flex-col gap-1 py-2 text-xs"
-          >
-            <Pencil className="h-4 w-4" />
-            Editar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setShowDeleteDialog(true)}
-            className="text-destructive hover:text-destructive border-destructive/40 flex h-auto flex-col gap-1 py-2 text-xs"
-          >
-            <Trash className="h-4 w-4" />
-            Eliminar
-          </Button>
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              onClick={() => setShowMessageDialog(true)}
+              className="flex h-auto items-center justify-center gap-1.5 bg-green-700 py-2.5 text-xs text-white hover:bg-green-800"
+            >
+              <MessageCircle aria-hidden="true" className="h-4 w-4" />
+              WhatsApp
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={handleCopyCredentials}
+              className="flex h-auto items-center justify-center gap-1.5 py-2.5 text-xs"
+            >
+              <Copy aria-hidden="true" className="h-4 w-4" />
+              Copiar acceso
+            </Button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              onClick={() => setShowRenewDialog(true)}
+              className="flex h-auto flex-col gap-1 py-2 text-xs"
+            >
+              <CreditCard aria-hidden="true" className="h-4 w-4" />
+              Renovar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowUpdateDialog(true)}
+              className="flex h-auto flex-col gap-1 py-2 text-xs"
+            >
+              <Pencil aria-hidden="true" className="h-4 w-4" />
+              Editar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteDialog(true)}
+              className="text-destructive hover:text-destructive border-destructive/40 flex h-auto flex-col gap-1 py-2 text-xs"
+            >
+              <Trash aria-hidden="true" className="h-4 w-4" />
+              Eliminar
+            </Button>
+          </div>
         </div>
       ) : (
         <DropdownMenu>
@@ -165,17 +190,21 @@ export default function ClientStatusActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setShowUpdateDialog(true)}>
-              <Pencil className="h-4 w-4" />
-              <span>Editar</span>
+            <DropdownMenuItem onClick={handleCopyCredentials}>
+              <Copy className="h-4 w-4" />
+              <span>Copiar acceso</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowMessageDialog(true)}>
+              <MessageCircle className="h-4 w-4 text-green-500" />
+              <span>Enviar WhatsApp</span>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setShowRenewDialog(true)}>
               <CreditCard className="h-4 w-4" />
               <span>Renovar</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShowMessageDialog(true)}>
-              <MessageCircle className="h-4 w-4 text-green-500" />
-              <span>Enviar WhatsApp</span>
+            <DropdownMenuItem onClick={() => setShowUpdateDialog(true)}>
+              <Pencil className="h-4 w-4" />
+              <span>Editar</span>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => setShowDeleteDialog(true)}

@@ -30,6 +30,7 @@ model User {
   chats          Chat[]
   sales          Sale[]
   costs          Cost[]
+  preference     UserPreference?
 
   @@unique([email])
   @@map("user")
@@ -177,6 +178,7 @@ model Subscription {
   purchaseDate    DateTime         @default(now())
   amount          Int?
   status          ClientStatusEnum
+  reminderSentAt  DateTime?        @map("reminder_sent_at")
   userId          String
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt       DateTime         @default(now())
@@ -275,4 +277,17 @@ model Cost {
   @@index([userId, incurredAt])
   @@index([activeAccountId])
   @@map("costs")
+}
+
+// Per-user application preferences (notification settings, idempotency date
+// for the daily expiration digest, and custom WhatsApp message templates)
+model UserPreference {
+  userId             String   @id @map("user_id")
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyDigestEnabled Boolean  @default(true) @map("daily_digest_enabled")
+  lastDigestSentDate String?  @map("last_digest_sent_date")
+  whatsappTemplates  Json?    @map("whatsapp_templates")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  @@map("user_preferences")
 }

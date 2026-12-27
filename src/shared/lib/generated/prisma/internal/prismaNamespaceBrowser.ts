@@ -63,7 +63,8 @@ export const ModelName = {
   Chat: 'Chat',
   ChatMessage: 'ChatMessage',
   Sale: 'Sale',
-  Cost: 'Cost'
+  Cost: 'Cost',
+  UserPreference: 'UserPreference'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -205,6 +206,7 @@ export const SubscriptionScalarFieldEnum = {
   purchaseDate: 'purchaseDate',
   amount: 'amount',
   status: 'status',
+  reminderSentAt: 'reminderSentAt',
   userId: 'userId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -272,6 +274,17 @@ export const CostScalarFieldEnum = {
 export type CostScalarFieldEnum = (typeof CostScalarFieldEnum)[keyof typeof CostScalarFieldEnum]
 
 
+export const UserPreferenceScalarFieldEnum = {
+  userId: 'userId',
+  dailyDigestEnabled: 'dailyDigestEnabled',
+  lastDigestSentDate: 'lastDigestSentDate',
+  whatsappTemplates: 'whatsappTemplates',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserPreferenceScalarFieldEnum = (typeof UserPreferenceScalarFieldEnum)[keyof typeof UserPreferenceScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -285,6 +298,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: 'DbNull',
+  JsonNull: 'JsonNull'
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {
