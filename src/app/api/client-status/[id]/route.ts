@@ -57,8 +57,7 @@ export async function PATCH(
       );
     }
 
-    // A renewal that sent how it was priced records a sale; its profit
-    // (computed here) is what the subscription stores and the bank receives
+    // A renewal that sent how it was priced records a sale
     const saleInput = parseSaleInput(body.sale);
     if (saleInput === "invalid") {
       return NextResponse.json(
@@ -68,10 +67,7 @@ export async function PATCH(
     }
     const recordsSale = saleInput !== null && saleInput.grossBs > 0;
     if (recordsSale) {
-      subscriptionData.amount = Math.max(
-        saleInput.grossBs - saleInput.supplierBs,
-        0,
-      );
+      subscriptionData.amount = saleInput.grossBs;
     }
 
     const amount =
@@ -249,18 +245,6 @@ export async function PATCH(
               phoneNumber: true,
             },
           },
-        },
-      }),
-      prisma.bankEarnings.upsert({
-        where: { userId },
-        update: {
-          total: {
-            increment: isRenewal ? amount : 0,
-          },
-        },
-        create: {
-          userId,
-          total: isRenewal ? amount : 0,
         },
       }),
       ...(recordsSale && saleInput

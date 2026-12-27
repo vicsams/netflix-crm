@@ -11,6 +11,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -32,6 +33,7 @@ interface DataTableProps<TData, TValue> {
   data: TData[];
   getRowClassName?: (row: TData) => string;
   emptyMessage?: string;
+  ariaLabel?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -39,6 +41,7 @@ export function DataTable<TData, TValue>({
   data,
   getRowClassName,
   emptyMessage = "No se encontraron clientes activos",
+  ariaLabel,
 }: DataTableProps<TData, TValue>) {
   const table = useReactTable({
     data,
@@ -48,7 +51,17 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className="rounded-none border-t">
-      <Table containerClassName="max-h-130 max-sm:max-h-160 overflow-y-auto">
+      <Table
+        containerClassName="max-h-130 max-sm:max-h-160 overflow-y-auto focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2"
+        containerProps={{
+          tabIndex: 0,
+          role: "region",
+          "aria-label": ariaLabel ?? "Tabla de datos",
+        }}
+      >
+        {ariaLabel && (
+          <TableCaption className="sr-only">{ariaLabel}</TableCaption>
+        )}
         <TableHeader className="bg-secondary">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>

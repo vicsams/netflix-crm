@@ -42,6 +42,12 @@ export default function Header() {
   };
   return (
     <header className="bg-background/85 sticky top-0 z-49 flex items-center justify-between gap-3 border-b px-10 py-2 backdrop-blur max-sm:px-4">
+      <a
+        href="#main-content"
+        className="bg-primary text-primary-foreground focus-visible:outline-ring sr-only rounded-md px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        Saltar al contenido principal
+      </a>
       <div className="flex min-w-0 items-center gap-4 max-sm:gap-2">
         <div className="flex shrink-0 items-center gap-2.5">
           <Image

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/shared/lib/session";
 import { decryptSecret, encryptSecret } from "@/shared/lib/crypto";
 import { isUniqueViolation } from "@/shared/lib/db-errors";
+import { buildCost, costInputSchema } from "@/features/sales/server/costs";
 
 export async function POST(req: Request) {
   try {
@@ -10,7 +11,16 @@ export async function POST(req: Request) {
     if (response) return response;
 
     const body = await req.json();
-    const { email, password, expirationDate, serviceId } = body ?? {};
+    const {
+      email,
+      password,
+      expirationDate,
+      serviceId,
+      costAmount,
+      costCurrency,
+      rate,
+      rateSource,
+    } = body ?? {};
 
     if (!email || typeof email !== "string") {
       return NextResponse.json(
@@ -50,7 +60,7 @@ export async function POST(req: Request) {
 
     const serviceExists = await prisma.service.findFirst({
       where: { id: serviceId, createdById: userId },
-      select: { id: true },
+      select: { id: true, serviceName: true },
     });
 
     if (!serviceExists) {
@@ -60,14 +70,54 @@ export async function POST(req: Request) {
       );
     }
 
-    const created = await prisma.activeAccount.create({
-      data: {
-        email,
-        password: encryptSecret(password),
-        serviceId,
-        expirationDate: exp,
-        userId,
-      },
+    let costInCents: number | null = null;
+    let resolvedCurrency: "BS" | "USDT" | null = null;
+    let parsedCost: ReturnType<typeof costInputSchema.parse> | null = null;
+
+    if (costAmount !== undefined && costAmount !== null && costAmount !== "") {
+      const check = costInputSchema.safeParse({
+        amount: costAmount,
+        currency: costCurrency,
+        rate,
+        rateSource,
+      });
+      if (!check.success) {
+        return NextResponse.json(
+          { message: "Datos del costo o tasa inválidos" },
+          { status: 400 },
+        );
+      }
+      parsedCost = check.data;
+      costInCents = Math.round(parsedCost.amount * 100);
+      resolvedCurrency = parsedCost.currency;
+    }
+
+    const created = await prisma.$transaction(async (tx) => {
+      const account = await tx.activeAccount.create({
+        data: {
+          email,
+          password: encryptSecret(password),
+          serviceId,
+          expirationDate: exp,
+          costAmount: costInCents,
+          costCurrency: resolvedCurrency,
+          userId,
+        },
+      });
+
+      if (parsedCost) {
+        await tx.cost.create({
+          data: buildCost(parsedCost, {
+            userId,
+            activeAccountId: account.id,
+            serviceName: serviceExists.serviceName,
+            accountEmail: account.email,
+            note: "Compra de cuenta",
+          }),
+        });
+      }
+
+      return account;
     });
 
     return NextResponse.json(
@@ -76,6 +126,8 @@ export async function POST(req: Request) {
         email: created.email,
         serviceId: created.serviceId,
         expirationDate: created.expirationDate,
+        costAmount: created.costAmount,
+        costCurrency: created.costCurrency,
       },
       { status: 201 },
     );
@@ -115,6 +167,8 @@ export async function GET(req: Request) {
           },
         },
         expirationDate: true,
+        costAmount: true,
+        costCurrency: true,
         screens: {
           select: { id: true, profileName: true, profilePIN: true },
         },

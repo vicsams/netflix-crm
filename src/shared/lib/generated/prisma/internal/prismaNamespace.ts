@@ -393,11 +393,10 @@ export const ModelName = {
   Screen: 'Screen',
   Client: 'Client',
   Subscription: 'Subscription',
-  BankEarnings: 'BankEarnings',
-  BankWithdrawal: 'BankWithdrawal',
   Chat: 'Chat',
   ChatMessage: 'ChatMessage',
-  Sale: 'Sale'
+  Sale: 'Sale',
+  Cost: 'Cost'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -413,7 +412,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "service" | "activeAccount" | "screen" | "client" | "subscription" | "bankEarnings" | "bankWithdrawal" | "chat" | "chatMessage" | "sale"
+    modelProps: "user" | "session" | "account" | "verification" | "service" | "activeAccount" | "screen" | "client" | "subscription" | "chat" | "chatMessage" | "sale" | "cost"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1083,154 +1082,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    BankEarnings: {
-      payload: Prisma.$BankEarningsPayload<ExtArgs>
-      fields: Prisma.BankEarningsFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.BankEarningsFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.BankEarningsFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>
-        }
-        findFirst: {
-          args: Prisma.BankEarningsFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.BankEarningsFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>
-        }
-        findMany: {
-          args: Prisma.BankEarningsFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>[]
-        }
-        create: {
-          args: Prisma.BankEarningsCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>
-        }
-        createMany: {
-          args: Prisma.BankEarningsCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.BankEarningsCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>[]
-        }
-        delete: {
-          args: Prisma.BankEarningsDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>
-        }
-        update: {
-          args: Prisma.BankEarningsUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>
-        }
-        deleteMany: {
-          args: Prisma.BankEarningsDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.BankEarningsUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.BankEarningsUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>[]
-        }
-        upsert: {
-          args: Prisma.BankEarningsUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankEarningsPayload>
-        }
-        aggregate: {
-          args: Prisma.BankEarningsAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateBankEarnings>
-        }
-        groupBy: {
-          args: Prisma.BankEarningsGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BankEarningsGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.BankEarningsCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BankEarningsCountAggregateOutputType> | number
-        }
-      }
-    }
-    BankWithdrawal: {
-      payload: Prisma.$BankWithdrawalPayload<ExtArgs>
-      fields: Prisma.BankWithdrawalFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.BankWithdrawalFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.BankWithdrawalFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>
-        }
-        findFirst: {
-          args: Prisma.BankWithdrawalFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.BankWithdrawalFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>
-        }
-        findMany: {
-          args: Prisma.BankWithdrawalFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>[]
-        }
-        create: {
-          args: Prisma.BankWithdrawalCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>
-        }
-        createMany: {
-          args: Prisma.BankWithdrawalCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.BankWithdrawalCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>[]
-        }
-        delete: {
-          args: Prisma.BankWithdrawalDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>
-        }
-        update: {
-          args: Prisma.BankWithdrawalUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>
-        }
-        deleteMany: {
-          args: Prisma.BankWithdrawalDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.BankWithdrawalUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.BankWithdrawalUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>[]
-        }
-        upsert: {
-          args: Prisma.BankWithdrawalUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankWithdrawalPayload>
-        }
-        aggregate: {
-          args: Prisma.BankWithdrawalAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateBankWithdrawal>
-        }
-        groupBy: {
-          args: Prisma.BankWithdrawalGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BankWithdrawalGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.BankWithdrawalCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BankWithdrawalCountAggregateOutputType> | number
-        }
-      }
-    }
     Chat: {
       payload: Prisma.$ChatPayload<ExtArgs>
       fields: Prisma.ChatFieldRefs
@@ -1453,6 +1304,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Cost: {
+      payload: Prisma.$CostPayload<ExtArgs>
+      fields: Prisma.CostFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CostFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CostFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>
+        }
+        findFirst: {
+          args: Prisma.CostFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CostFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>
+        }
+        findMany: {
+          args: Prisma.CostFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>[]
+        }
+        create: {
+          args: Prisma.CostCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>
+        }
+        createMany: {
+          args: Prisma.CostCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CostCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>[]
+        }
+        delete: {
+          args: Prisma.CostDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>
+        }
+        update: {
+          args: Prisma.CostUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>
+        }
+        deleteMany: {
+          args: Prisma.CostDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CostUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CostUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>[]
+        }
+        upsert: {
+          args: Prisma.CostUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CostPayload>
+        }
+        aggregate: {
+          args: Prisma.CostAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCost>
+        }
+        groupBy: {
+          args: Prisma.CostGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CostGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CostCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CostCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1573,6 +1498,8 @@ export const ActiveAccountScalarFieldEnum = {
   password: 'password',
   serviceId: 'serviceId',
   expirationDate: 'expirationDate',
+  costAmount: 'costAmount',
+  costCurrency: 'costCurrency',
   userId: 'userId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1621,28 +1548,6 @@ export const SubscriptionScalarFieldEnum = {
 export type SubscriptionScalarFieldEnum = (typeof SubscriptionScalarFieldEnum)[keyof typeof SubscriptionScalarFieldEnum]
 
 
-export const BankEarningsScalarFieldEnum = {
-  userId: 'userId',
-  total: 'total',
-  totalUsdt: 'totalUsdt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BankEarningsScalarFieldEnum = (typeof BankEarningsScalarFieldEnum)[keyof typeof BankEarningsScalarFieldEnum]
-
-
-export const BankWithdrawalScalarFieldEnum = {
-  id: 'id',
-  currency: 'currency',
-  amount: 'amount',
-  reason: 'reason',
-  userId: 'userId',
-  createdAt: 'createdAt'
-} as const
-
-export type BankWithdrawalScalarFieldEnum = (typeof BankWithdrawalScalarFieldEnum)[keyof typeof BankWithdrawalScalarFieldEnum]
-
-
 export const ChatScalarFieldEnum = {
   id: 'id',
   title: 'title',
@@ -1673,18 +1578,33 @@ export const SaleScalarFieldEnum = {
   serviceName: 'serviceName',
   kind: 'kind',
   grossBs: 'grossBs',
-  supplierBs: 'supplierBs',
-  netBs: 'netBs',
   rate: 'rate',
   rateSource: 'rateSource',
   grossUsdt: 'grossUsdt',
-  supplierUsdt: 'supplierUsdt',
-  netUsdt: 'netUsdt',
   soldAt: 'soldAt',
   voidedAt: 'voidedAt'
 } as const
 
 export type SaleScalarFieldEnum = (typeof SaleScalarFieldEnum)[keyof typeof SaleScalarFieldEnum]
+
+
+export const CostScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  activeAccountId: 'activeAccountId',
+  serviceName: 'serviceName',
+  accountEmail: 'accountEmail',
+  note: 'note',
+  currency: 'currency',
+  amountBs: 'amountBs',
+  amountUsdt: 'amountUsdt',
+  rate: 'rate',
+  rateSource: 'rateSource',
+  incurredAt: 'incurredAt',
+  voidedAt: 'voidedAt'
+} as const
+
+export type CostScalarFieldEnum = (typeof CostScalarFieldEnum)[keyof typeof CostScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1941,11 +1861,10 @@ export type GlobalOmitConfig = {
   screen?: Prisma.ScreenOmit
   client?: Prisma.ClientOmit
   subscription?: Prisma.SubscriptionOmit
-  bankEarnings?: Prisma.BankEarningsOmit
-  bankWithdrawal?: Prisma.BankWithdrawalOmit
   chat?: Prisma.ChatOmit
   chatMessage?: Prisma.ChatMessageOmit
   sale?: Prisma.SaleOmit
+  cost?: Prisma.CostOmit
 }
 
 /* Types for Logging */

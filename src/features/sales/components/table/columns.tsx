@@ -18,7 +18,7 @@ export type ServiceColors = Map<
 >;
 
 // The service in its current colors when it still exists, else a neutral
-// badge (sales keep the name even after the service is deleted)
+// badge (sales and costs keep the name even after the service is deleted)
 export function SaleServiceName({
   name,
   colors,
@@ -47,7 +47,7 @@ export function SaleServiceName({
   );
 }
 
-function Amount({
+export function Amount({
   bsCents,
   usdtCents,
 }: {
@@ -94,35 +94,13 @@ export function salesColumns(colors: ServiceColors): ColumnDef<SaleRow>[] {
     },
     {
       id: "gross",
-      header: () => <div className="text-right">Pagado</div>,
-      meta: { className: "w-px" },
-      cell: ({ row }) => (
-        <Amount
-          bsCents={row.original.grossBs}
-          usdtCents={row.original.grossUsdt}
-        />
-      ),
-    },
-    {
-      id: "supplier",
-      header: () => <div className="text-right">Costo</div>,
-      meta: { className: "w-px" },
-      cell: ({ row }) => (
-        <Amount
-          bsCents={row.original.supplierBs}
-          usdtCents={row.original.supplierUsdt}
-        />
-      ),
-    },
-    {
-      id: "net",
-      header: () => <div className="text-right">Ganancia</div>,
+      header: () => <div className="text-right">Monto</div>,
       meta: { className: "w-px" },
       cell: ({ row }) => (
         <div className="font-semibold">
           <Amount
-            bsCents={row.original.netBs}
-            usdtCents={row.original.netUsdt}
+            bsCents={row.original.grossBs}
+            usdtCents={row.original.grossUsdt}
           />
         </div>
       ),

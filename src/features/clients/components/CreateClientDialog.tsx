@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,6 +26,7 @@ import { Label } from "@/shared/components/ui/label";
 import { Spinner } from "@/shared/components/ui/spinner";
 
 export default function CreateClientDialog() {
+  const idPrefix = useId();
   const [open, setOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -83,8 +84,15 @@ export default function CreateClientDialog() {
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <div>
-            <Label>Nombre del cliente</Label>
-            <Input {...register("clientName")} placeholder="Ej: Juan Perez" />
+            <Label htmlFor={`${idPrefix}-name`}>Nombre del cliente</Label>
+            <Input
+              id={`${idPrefix}-name`}
+              autoComplete="name"
+              enterKeyHint="next"
+              aria-invalid={!!errors.clientName}
+              {...register("clientName")}
+              placeholder="Ej: Juan Perez"
+            />
             {errors.clientName && (
               <p className="text-destructive text-sm">
                 {String(errors.clientName.message)}
@@ -93,8 +101,14 @@ export default function CreateClientDialog() {
           </div>
 
           <div>
-            <Label>Numero de telefono</Label>
+            <Label htmlFor={`${idPrefix}-phone`}>Número de teléfono</Label>
             <Input
+              id={`${idPrefix}-phone`}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              enterKeyHint="done"
+              aria-invalid={!!errors.phoneNumber}
               {...register("phoneNumber")}
               placeholder="Ej: 58424XXXXXXX"
             />
@@ -106,7 +120,9 @@ export default function CreateClientDialog() {
           </div>
 
           {errorMessage && (
-            <p className="text-destructive text-sm">{errorMessage}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {errorMessage}
+            </p>
           )}
 
           <div className="flex justify-end gap-2">

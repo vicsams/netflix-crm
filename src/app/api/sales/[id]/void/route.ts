@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import prisma from "@/shared/lib/db";
 import { requireUser } from "@/shared/lib/session";
 
-// Voids a sale: it stays in the history, leaves the totals, and its profit is
-// taken back out of the bank. The subscription's dates are not changed
+// Voids a sale: it stays in the history, leaves the totals. The subscription's
+// dates are not changed
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -13,35 +13,23 @@ export async function PATCH(
     const { userId, response } = await requireUser(req);
     if (response) return response;
 
-    const sale = await prisma.sale.findFirst({
+    const existing = await prisma.sale.findFirst({
       where: { id, userId },
-      select: { netBs: true },
+      select: { id: true },
     });
-    if (!sale) {
+    if (!existing) {
       return NextResponse.json(
         { message: "Venta no encontrada" },
         { status: 404 },
       );
     }
 
-    // Only a sale that isn't voided yet is voided, and the bank changes only
-    // then, together; a second (or concurrent) void changes nothing
-    const voided = await prisma.$transaction(async (tx) => {
-      const { count } = await tx.sale.updateMany({
-        where: { id, userId, voidedAt: null },
-        data: { voidedAt: new Date() },
-      });
-      if (count === 0) return false;
-
-      await tx.bankEarnings.upsert({
-        where: { userId },
-        update: { total: { decrement: sale.netBs } },
-        create: { userId, total: -sale.netBs },
-      });
-      return true;
+    const { count } = await prisma.sale.updateMany({
+      where: { id, userId, voidedAt: null },
+      data: { voidedAt: new Date() },
     });
 
-    if (!voided) {
+    if (count === 0) {
       return NextResponse.json(
         { message: "La venta ya está anulada" },
         { status: 409 },

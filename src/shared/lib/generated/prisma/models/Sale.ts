@@ -28,22 +28,14 @@ export type AggregateSale = {
 
 export type SaleAvgAggregateOutputType = {
   grossBs: number | null
-  supplierBs: number | null
-  netBs: number | null
   rate: runtime.Decimal | null
   grossUsdt: number | null
-  supplierUsdt: number | null
-  netUsdt: number | null
 }
 
 export type SaleSumAggregateOutputType = {
   grossBs: number | null
-  supplierBs: number | null
-  netBs: number | null
   rate: runtime.Decimal | null
   grossUsdt: number | null
-  supplierUsdt: number | null
-  netUsdt: number | null
 }
 
 export type SaleMinAggregateOutputType = {
@@ -54,13 +46,9 @@ export type SaleMinAggregateOutputType = {
   serviceName: string | null
   kind: string | null
   grossBs: number | null
-  supplierBs: number | null
-  netBs: number | null
   rate: runtime.Decimal | null
   rateSource: string | null
   grossUsdt: number | null
-  supplierUsdt: number | null
-  netUsdt: number | null
   soldAt: Date | null
   voidedAt: Date | null
 }
@@ -73,13 +61,9 @@ export type SaleMaxAggregateOutputType = {
   serviceName: string | null
   kind: string | null
   grossBs: number | null
-  supplierBs: number | null
-  netBs: number | null
   rate: runtime.Decimal | null
   rateSource: string | null
   grossUsdt: number | null
-  supplierUsdt: number | null
-  netUsdt: number | null
   soldAt: Date | null
   voidedAt: Date | null
 }
@@ -92,13 +76,9 @@ export type SaleCountAggregateOutputType = {
   serviceName: number
   kind: number
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: number
   rateSource: number
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt: number
   voidedAt: number
   _all: number
@@ -107,22 +87,14 @@ export type SaleCountAggregateOutputType = {
 
 export type SaleAvgAggregateInputType = {
   grossBs?: true
-  supplierBs?: true
-  netBs?: true
   rate?: true
   grossUsdt?: true
-  supplierUsdt?: true
-  netUsdt?: true
 }
 
 export type SaleSumAggregateInputType = {
   grossBs?: true
-  supplierBs?: true
-  netBs?: true
   rate?: true
   grossUsdt?: true
-  supplierUsdt?: true
-  netUsdt?: true
 }
 
 export type SaleMinAggregateInputType = {
@@ -133,13 +105,9 @@ export type SaleMinAggregateInputType = {
   serviceName?: true
   kind?: true
   grossBs?: true
-  supplierBs?: true
-  netBs?: true
   rate?: true
   rateSource?: true
   grossUsdt?: true
-  supplierUsdt?: true
-  netUsdt?: true
   soldAt?: true
   voidedAt?: true
 }
@@ -152,13 +120,9 @@ export type SaleMaxAggregateInputType = {
   serviceName?: true
   kind?: true
   grossBs?: true
-  supplierBs?: true
-  netBs?: true
   rate?: true
   rateSource?: true
   grossUsdt?: true
-  supplierUsdt?: true
-  netUsdt?: true
   soldAt?: true
   voidedAt?: true
 }
@@ -171,13 +135,9 @@ export type SaleCountAggregateInputType = {
   serviceName?: true
   kind?: true
   grossBs?: true
-  supplierBs?: true
-  netBs?: true
   rate?: true
   rateSource?: true
   grossUsdt?: true
-  supplierUsdt?: true
-  netUsdt?: true
   soldAt?: true
   voidedAt?: true
   _all?: true
@@ -277,13 +237,9 @@ export type SaleGroupByOutputType = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt: Date
   voidedAt: Date | null
   _count: SaleCountAggregateOutputType | null
@@ -319,13 +275,9 @@ export type SaleWhereInput = {
   serviceName?: Prisma.StringFilter<"Sale"> | string
   kind?: Prisma.StringFilter<"Sale"> | string
   grossBs?: Prisma.IntFilter<"Sale"> | number
-  supplierBs?: Prisma.IntFilter<"Sale"> | number
-  netBs?: Prisma.IntFilter<"Sale"> | number
   rate?: Prisma.DecimalFilter<"Sale"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFilter<"Sale"> | string
   grossUsdt?: Prisma.IntFilter<"Sale"> | number
-  supplierUsdt?: Prisma.IntFilter<"Sale"> | number
-  netUsdt?: Prisma.IntFilter<"Sale"> | number
   soldAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
   voidedAt?: Prisma.DateTimeNullableFilter<"Sale"> | Date | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -340,13 +292,9 @@ export type SaleOrderByWithRelationInput = {
   serviceName?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   rateSource?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
   soldAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -364,13 +312,9 @@ export type SaleWhereUniqueInput = Prisma.AtLeast<{
   serviceName?: Prisma.StringFilter<"Sale"> | string
   kind?: Prisma.StringFilter<"Sale"> | string
   grossBs?: Prisma.IntFilter<"Sale"> | number
-  supplierBs?: Prisma.IntFilter<"Sale"> | number
-  netBs?: Prisma.IntFilter<"Sale"> | number
   rate?: Prisma.DecimalFilter<"Sale"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFilter<"Sale"> | string
   grossUsdt?: Prisma.IntFilter<"Sale"> | number
-  supplierUsdt?: Prisma.IntFilter<"Sale"> | number
-  netUsdt?: Prisma.IntFilter<"Sale"> | number
   soldAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
   voidedAt?: Prisma.DateTimeNullableFilter<"Sale"> | Date | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -385,13 +329,9 @@ export type SaleOrderByWithAggregationInput = {
   serviceName?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   rateSource?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
   soldAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SaleCountOrderByAggregateInput
@@ -412,13 +352,9 @@ export type SaleScalarWhereWithAggregatesInput = {
   serviceName?: Prisma.StringWithAggregatesFilter<"Sale"> | string
   kind?: Prisma.StringWithAggregatesFilter<"Sale"> | string
   grossBs?: Prisma.IntWithAggregatesFilter<"Sale"> | number
-  supplierBs?: Prisma.IntWithAggregatesFilter<"Sale"> | number
-  netBs?: Prisma.IntWithAggregatesFilter<"Sale"> | number
   rate?: Prisma.DecimalWithAggregatesFilter<"Sale"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringWithAggregatesFilter<"Sale"> | string
   grossUsdt?: Prisma.IntWithAggregatesFilter<"Sale"> | number
-  supplierUsdt?: Prisma.IntWithAggregatesFilter<"Sale"> | number
-  netUsdt?: Prisma.IntWithAggregatesFilter<"Sale"> | number
   soldAt?: Prisma.DateTimeWithAggregatesFilter<"Sale"> | Date | string
   voidedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Sale"> | Date | string | null
 }
@@ -429,13 +365,9 @@ export type SaleCreateInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
   user: Prisma.UserCreateNestedOneWithoutSalesInput
@@ -450,13 +382,9 @@ export type SaleUncheckedCreateInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
 }
@@ -467,13 +395,9 @@ export type SaleUpdateInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutSalesNestedInput
@@ -488,13 +412,9 @@ export type SaleUncheckedUpdateInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -507,13 +427,9 @@ export type SaleCreateManyInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
 }
@@ -524,13 +440,9 @@ export type SaleUpdateManyMutationInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -543,13 +455,9 @@ export type SaleUncheckedUpdateManyInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -572,25 +480,17 @@ export type SaleCountOrderByAggregateInput = {
   serviceName?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   rateSource?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
   soldAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrder
 }
 
 export type SaleAvgOrderByAggregateInput = {
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
 }
 
 export type SaleMaxOrderByAggregateInput = {
@@ -601,13 +501,9 @@ export type SaleMaxOrderByAggregateInput = {
   serviceName?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   rateSource?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
   soldAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrder
 }
@@ -620,25 +516,17 @@ export type SaleMinOrderByAggregateInput = {
   serviceName?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   rateSource?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
   soldAt?: Prisma.SortOrder
   voidedAt?: Prisma.SortOrder
 }
 
 export type SaleSumOrderByAggregateInput = {
   grossBs?: Prisma.SortOrder
-  supplierBs?: Prisma.SortOrder
-  netBs?: Prisma.SortOrder
   rate?: Prisma.SortOrder
   grossUsdt?: Prisma.SortOrder
-  supplierUsdt?: Prisma.SortOrder
-  netUsdt?: Prisma.SortOrder
 }
 
 export type SaleCreateNestedManyWithoutUserInput = {
@@ -739,13 +627,9 @@ export type SaleCreateWithoutUserInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
   subscription?: Prisma.SubscriptionCreateNestedOneWithoutSalesInput
@@ -758,13 +642,9 @@ export type SaleUncheckedCreateWithoutUserInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
 }
@@ -806,13 +686,9 @@ export type SaleScalarWhereInput = {
   serviceName?: Prisma.StringFilter<"Sale"> | string
   kind?: Prisma.StringFilter<"Sale"> | string
   grossBs?: Prisma.IntFilter<"Sale"> | number
-  supplierBs?: Prisma.IntFilter<"Sale"> | number
-  netBs?: Prisma.IntFilter<"Sale"> | number
   rate?: Prisma.DecimalFilter<"Sale"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFilter<"Sale"> | string
   grossUsdt?: Prisma.IntFilter<"Sale"> | number
-  supplierUsdt?: Prisma.IntFilter<"Sale"> | number
-  netUsdt?: Prisma.IntFilter<"Sale"> | number
   soldAt?: Prisma.DateTimeFilter<"Sale"> | Date | string
   voidedAt?: Prisma.DateTimeNullableFilter<"Sale"> | Date | string | null
 }
@@ -823,13 +699,9 @@ export type SaleCreateWithoutSubscriptionInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
   user: Prisma.UserCreateNestedOneWithoutSalesInput
@@ -842,13 +714,9 @@ export type SaleUncheckedCreateWithoutSubscriptionInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
 }
@@ -886,13 +754,9 @@ export type SaleCreateManyUserInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
 }
@@ -903,13 +767,9 @@ export type SaleUpdateWithoutUserInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   subscription?: Prisma.SubscriptionUpdateOneWithoutSalesNestedInput
@@ -922,13 +782,9 @@ export type SaleUncheckedUpdateWithoutUserInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -940,13 +796,9 @@ export type SaleUncheckedUpdateManyWithoutUserInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -958,13 +810,9 @@ export type SaleCreateManySubscriptionInput = {
   serviceName: string
   kind: string
   grossBs: number
-  supplierBs: number
-  netBs: number
   rate: runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource: string
   grossUsdt: number
-  supplierUsdt: number
-  netUsdt: number
   soldAt?: Date | string
   voidedAt?: Date | string | null
 }
@@ -975,13 +823,9 @@ export type SaleUpdateWithoutSubscriptionInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutSalesNestedInput
@@ -994,13 +838,9 @@ export type SaleUncheckedUpdateWithoutSubscriptionInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -1012,13 +852,9 @@ export type SaleUncheckedUpdateManyWithoutSubscriptionInput = {
   serviceName?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   grossBs?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierBs?: Prisma.IntFieldUpdateOperationsInput | number
-  netBs?: Prisma.IntFieldUpdateOperationsInput | number
   rate?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rateSource?: Prisma.StringFieldUpdateOperationsInput | string
   grossUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  supplierUsdt?: Prisma.IntFieldUpdateOperationsInput | number
-  netUsdt?: Prisma.IntFieldUpdateOperationsInput | number
   soldAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   voidedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
@@ -1033,13 +869,9 @@ export type SaleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   serviceName?: boolean
   kind?: boolean
   grossBs?: boolean
-  supplierBs?: boolean
-  netBs?: boolean
   rate?: boolean
   rateSource?: boolean
   grossUsdt?: boolean
-  supplierUsdt?: boolean
-  netUsdt?: boolean
   soldAt?: boolean
   voidedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1054,13 +886,9 @@ export type SaleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   serviceName?: boolean
   kind?: boolean
   grossBs?: boolean
-  supplierBs?: boolean
-  netBs?: boolean
   rate?: boolean
   rateSource?: boolean
   grossUsdt?: boolean
-  supplierUsdt?: boolean
-  netUsdt?: boolean
   soldAt?: boolean
   voidedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1075,13 +903,9 @@ export type SaleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   serviceName?: boolean
   kind?: boolean
   grossBs?: boolean
-  supplierBs?: boolean
-  netBs?: boolean
   rate?: boolean
   rateSource?: boolean
   grossUsdt?: boolean
-  supplierUsdt?: boolean
-  netUsdt?: boolean
   soldAt?: boolean
   voidedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1096,18 +920,14 @@ export type SaleSelectScalar = {
   serviceName?: boolean
   kind?: boolean
   grossBs?: boolean
-  supplierBs?: boolean
-  netBs?: boolean
   rate?: boolean
   rateSource?: boolean
   grossUsdt?: boolean
-  supplierUsdt?: boolean
-  netUsdt?: boolean
   soldAt?: boolean
   voidedAt?: boolean
 }
 
-export type SaleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "subscriptionId" | "clientName" | "serviceName" | "kind" | "grossBs" | "supplierBs" | "netBs" | "rate" | "rateSource" | "grossUsdt" | "supplierUsdt" | "netUsdt" | "soldAt" | "voidedAt", ExtArgs["result"]["sale"]>
+export type SaleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "subscriptionId" | "clientName" | "serviceName" | "kind" | "grossBs" | "rate" | "rateSource" | "grossUsdt" | "soldAt" | "voidedAt", ExtArgs["result"]["sale"]>
 export type SaleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   subscription?: boolean | Prisma.Sale$subscriptionArgs<ExtArgs>
@@ -1135,13 +955,9 @@ export type $SalePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     serviceName: string
     kind: string
     grossBs: number
-    supplierBs: number
-    netBs: number
     rate: runtime.Decimal
     rateSource: string
     grossUsdt: number
-    supplierUsdt: number
-    netUsdt: number
     soldAt: Date
     voidedAt: Date | null
   }, ExtArgs["result"]["sale"]>
@@ -1576,13 +1392,9 @@ export interface SaleFieldRefs {
   readonly serviceName: Prisma.FieldRef<"Sale", 'String'>
   readonly kind: Prisma.FieldRef<"Sale", 'String'>
   readonly grossBs: Prisma.FieldRef<"Sale", 'Int'>
-  readonly supplierBs: Prisma.FieldRef<"Sale", 'Int'>
-  readonly netBs: Prisma.FieldRef<"Sale", 'Int'>
   readonly rate: Prisma.FieldRef<"Sale", 'Decimal'>
   readonly rateSource: Prisma.FieldRef<"Sale", 'String'>
   readonly grossUsdt: Prisma.FieldRef<"Sale", 'Int'>
-  readonly supplierUsdt: Prisma.FieldRef<"Sale", 'Int'>
-  readonly netUsdt: Prisma.FieldRef<"Sale", 'Int'>
   readonly soldAt: Prisma.FieldRef<"Sale", 'DateTime'>
   readonly voidedAt: Prisma.FieldRef<"Sale", 'DateTime'>
 }

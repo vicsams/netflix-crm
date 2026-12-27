@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useId, useState, useMemo } from "react";
 import { format, differenceInDays } from "date-fns";
 import { es } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
@@ -63,7 +63,7 @@ import { ServiceProps } from "@/features/streaming-services/types/service";
 import { ActiveAccountProps } from "@/features/streaming-services/types/activeAccount";
 import { ScreenProps } from "@/features/streaming-services/types/screen";
 import { Client } from "@/features/clients/types/client";
-import { emptyAsNull, emptyAsZero } from "@/shared/lib/forms";
+import { emptyAsNull } from "@/shared/lib/forms";
 import AmountNotice from "@/features/subscriptions/components/AmountNotice";
 
 export type CreateClientStatusDialogProps = {
@@ -73,6 +73,7 @@ export type CreateClientStatusDialogProps = {
 export default function CreateClientStatusDialog({
   onCreated,
 }: CreateClientStatusDialogProps) {
+  const idPrefix = useId();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState<Date | undefined>();
@@ -96,7 +97,6 @@ export default function CreateClientStatusDialog({
       expirationDate: undefined,
       priceSource: "BINANCE",
       customUsdtRate: null,
-      supplierPrice: 0,
     },
   });
 
@@ -104,7 +104,6 @@ export default function CreateClientStatusDialog({
   const selectedServiceId = useWatch({ control, name: "serviceId" });
   const selectedPriceSource = useWatch({ control, name: "priceSource" });
   const customUsdtRate = useWatch({ control, name: "customUsdtRate" });
-  const supplierPrice = useWatch({ control, name: "supplierPrice" });
   const selectedClientId = useWatch({ control, name: "clientId" });
   const selectedScreenId = useWatch({ control, name: "screenId" });
 
@@ -148,7 +147,7 @@ export default function CreateClientStatusDialog({
       reset();
       setDate(undefined);
       onCreated?.(created);
-      refreshAfterChange(queryClient, "subscription", "bank");
+      refreshAfterChange(queryClient, "subscription");
     },
     onError: (err: unknown) => {
       setError(getErrorMessage(err, "No se pudo crear la suscripción"));
@@ -182,20 +181,14 @@ export default function CreateClientStatusDialog({
         : binancePrice;
 
     const grossBsFloat = rate ? (usdPriceCents / 100) * rate : 0;
-    const supplierBs =
-      typeof supplierPrice === "number" && supplierPrice >= 0
-        ? supplierPrice
-        : 0;
-    const netBsFloat = Math.max(grossBsFloat - supplierBs, 0);
+    const grossBsCents = Math.round(grossBsFloat * 100);
 
     return {
-      cents: Math.round(netBsFloat * 100),
+      cents: grossBsCents,
       waitingForRate: !rate,
-      // How the price was computed; recorded as the sale once a rate is known
       sale: rate
         ? {
-            grossBs: Math.round(grossBsFloat * 100),
-            supplierBs: Math.round(supplierBs * 100),
+            grossBs: grossBsCents,
             rate,
             rateSource: selectedPriceSource,
           }
@@ -204,8 +197,6 @@ export default function CreateClientStatusDialog({
       grossBsFormatted: rate
         ? `${grossBsFloat.toFixed(2)} Bs`
         : "Calculando...",
-      supplierBsFormatted: `${supplierBs.toFixed(2)} Bs`,
-      netBsFormatted: `${netBsFloat.toFixed(2)} Bs`,
     };
   }, [
     date,
@@ -214,7 +205,6 @@ export default function CreateClientStatusDialog({
     binancePrice,
     selectedPriceSource,
     customUsdtRate,
-    supplierPrice,
   ]);
 
   const selectedClient =
@@ -305,8 +295,9 @@ export default function CreateClientStatusDialog({
           <div className="col-span-2 grid grid-cols-2 gap-4">
             {selectedClientId ? (
               <div className="col-span-1">
-                <Label>Numero de telefono</Label>
+                <Label htmlFor={`${idPrefix}-phone`}>Número de teléfono</Label>
                 <Input
+                  id={`${idPrefix}-phone`}
                   value={selectedClient?.phoneNumber ?? ""}
                   placeholder="Selecciona un cliente"
                   readOnly
@@ -430,13 +421,14 @@ export default function CreateClientStatusDialog({
             <Popover>
               <PopoverTrigger asChild>
                 <Button
+                  type="button"
                   variant={"outline"}
                   className={cn(
                     "w-full justify-start text-left font-normal",
                     !date && "text-muted-foreground",
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon aria-hidden="true" className="mr-2 h-4 w-4" />
                   {date ? (
                     format(date, "PPP", { locale: es })
                   ) : (
@@ -478,11 +470,16 @@ export default function CreateClientStatusDialog({
 
             {selectedPriceSource === "CUSTOM" && (
               <div className="col-span-1">
-                <Label>Tasa USDT manual</Label>
+                <Label htmlFor={`${idPrefix}-custom-rate`}>
+                  Tasa USDT manual
+                </Label>
                 <Input
+                  id={`${idPrefix}-custom-rate`}
                   type="number"
                   step="0.01"
                   min="0"
+                  inputMode="decimal"
+                  aria-invalid={!!errors.customUsdtRate}
                   placeholder="Ej: 105.25"
                   {...register("customUsdtRate", { setValueAs: emptyAsNull })}
                 />
@@ -492,22 +489,6 @@ export default function CreateClientStatusDialog({
                   </p>
                 )}
               </div>
-            )}
-          </div>
-
-          <div className="col-span-2">
-            <Label>Precio proveedor (Bs)</Label>
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Ej: 250.00"
-              {...register("supplierPrice", { setValueAs: emptyAsZero })}
-            />
-            {errors.supplierPrice && (
-              <p className="text-destructive text-sm">
-                {errors.supplierPrice.message}
-              </p>
             )}
           </div>
 
@@ -526,26 +507,10 @@ export default function CreateClientStatusDialog({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground font-semibold">
-                  Monto bruto (Bs):
-                </span>
-                <span className="text-foreground">
-                  {calculatedAmount.grossBsFormatted}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground font-semibold">
-                  Precio proveedor (Bs):
-                </span>
-                <span className="text-foreground">
-                  - {calculatedAmount.supplierBsFormatted}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground font-semibold">
-                  Monto neto a guardar:
+                  Monto a cobrar (Bs):
                 </span>
                 <span className="text-md text-foreground font-bold">
-                  {calculatedAmount.netBsFormatted}
+                  {calculatedAmount.grossBsFormatted}
                 </span>
               </div>
             </div>
@@ -561,11 +526,16 @@ export default function CreateClientStatusDialog({
             />
           </div>
 
-          {error && <div className="text-destructive text-sm">{error}</div>}
+          {error && (
+            <div role="alert" className="text-destructive text-sm">
+              {error}
+            </div>
+          )}
 
           <DialogFooter className="col-span-2 flex-row justify-end">
             <DialogClose asChild>
               <Button
+                type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
                 disabled={mutation.isPending}

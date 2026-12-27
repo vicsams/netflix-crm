@@ -1,10 +1,11 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
-import { EMAIL_FROM, getResend } from "@/shared/lib/resend";
+import { sendMail } from "@/shared/lib/mailer";
 // If your Prisma file is located elsewhere, you can change the path
 import prisma from "@/shared/lib/db";
 import TwitchResetPasswordEmail from "@/features/auth/emails/ResetPassword";
+import VerifyEmail from "@/features/auth/emails/VerifyEmail";
 
 // Where verification links send the user back to (see sendVerificationEmail)
 export const VERIFIED_CALLBACK_URL = "/verify-email?verified=1";
@@ -27,31 +28,17 @@ export const auth = betterAuth({
 
       const resetUrl = url ?? `${host}/reset-password?token=${token}`;
 
-      console.log("sendResetPassword called", {
-        email: user.email,
-        url,
-        token,
-        resetUrl,
-      });
-
-      const resend = getResend();
-      if (!resend) {
-        console.warn("RESEND_API_KEY not set; skipping reset password email");
-        return;
-      }
-
-      const { error } = await resend.emails.send({
-        from: EMAIL_FROM,
-        to: user.email!,
-        subject: "Restablece tu contraseña · Lumina Play",
-        react: TwitchResetPasswordEmail({
-          resetUrl,
-          username: user.name!,
-          updatedDate: new Date(),
-        }),
-      });
-
-      if (error) {
+      try {
+        await sendMail({
+          to: user.email!,
+          subject: "Restablece tu contraseña · Lumina Play",
+          react: TwitchResetPasswordEmail({
+            resetUrl,
+            username: user.name!,
+            updatedDate: new Date(),
+          }),
+        });
+      } catch (error) {
         console.error("Failed to send reset password email:", error);
       }
     },
@@ -69,27 +56,22 @@ export const auth = betterAuth({
     // Clicking the link signs the user in, so they land in the dashboard
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      const resend = getResend();
-      if (!resend) {
-        console.warn("RESEND_API_KEY not set; skipping verification email");
-        return;
-      }
-
       // Every link returns to /verify-email, whichever flow sent it: Better
       // Auth redirects there on success, or with ?error= when the link
       // expired or is invalid, and that page handles both
       const link = new URL(url);
       link.searchParams.set("callbackURL", VERIFIED_CALLBACK_URL);
 
-      // Resend does not throw on failure, it returns { error }
-      const { error } = await resend.emails.send({
-        from: EMAIL_FROM,
-        to: user.email!,
-        subject: "Verifica tu correo · Lumina Play",
-        html: `<p>Hola,</p><p>Para activar tu cuenta, verifica tu correo haciendo clic <a href="${link.toString()}">aquí</a>.</p><p>Si no creaste esta cuenta, puedes ignorar este correo.</p>`,
-      });
-
-      if (error) {
+      try {
+        await sendMail({
+          to: user.email!,
+          subject: "Verifica tu correo · Lumina Play",
+          react: VerifyEmail({
+            verificationUrl: link.toString(),
+            username: user.name ?? undefined,
+          }),
+        });
+      } catch (error) {
         console.error("Failed to send verification email:", error);
       }
     },

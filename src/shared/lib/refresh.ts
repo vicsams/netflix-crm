@@ -6,8 +6,8 @@ export type ChangedRecord =
   | "screen"
   | "client"
   | "subscription"
-  | "bank"
-  | "sale";
+  | "sale"
+  | "cost";
 
 // Every cached list that displays each kind of record (including through
 // cascading deletes), so a change refreshes all the places that show it:
@@ -17,19 +17,20 @@ export type ChangedRecord =
 // - clients: their table and the subscriptions table
 // - subscriptions: their table, the clients' subscription counts, and the
 //   sales history (creating or renewing records a sale)
-// - sales (voiding): the history and the bank balance
+// - sales / costs: their monthly financial views and summary cards
 const AFFECTED_QUERIES: Record<ChangedRecord, string[]> = {
   service: ["services", "activeAccounts", "clientStatuses", "clients"],
   account: ["activeAccounts", "screens", "clientStatuses", "clients"],
   screen: ["screens", "activeAccounts", "clientStatuses"],
   client: ["clients", "clientStatuses"],
   subscription: ["clientStatuses", "clients", "sales"],
-  bank: ["bankEarnings", "bankWithdrawals"],
-  sale: ["sales", "bankEarnings"],
+  sale: ["sales"],
+  cost: ["costs"],
 };
 
 // Refetches every list affected by the changed records. Keys match by prefix,
-// so "screens" also covers ["screens", accountId]
+// so "screens" also covers ["screens", accountId] and "sales"/"costs" cover
+// ["sales", month] and ["costs", month]
 export function refreshAfterChange(
   queryClient: QueryClient,
   ...changed: ChangedRecord[]

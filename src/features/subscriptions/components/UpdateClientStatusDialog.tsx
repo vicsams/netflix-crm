@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,6 +64,7 @@ export default function UpdateClientStatusDialog({
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: UpdateClientStatusDialogProps) {
+  const idPrefix = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
@@ -209,7 +210,7 @@ export default function UpdateClientStatusDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Actualizar suscripción</DialogTitle>
           <DialogDescription>
@@ -256,8 +257,12 @@ export default function UpdateClientStatusDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label>Teléfono</Label>
-              <Input value={selectedClient?.phoneNumber ?? ""} readOnly />
+              <Label htmlFor={`${idPrefix}-phone`}>Teléfono</Label>
+              <Input
+                id={`${idPrefix}-phone`}
+                value={selectedClient?.phoneNumber ?? ""}
+                readOnly
+              />
             </div>
 
             <div>

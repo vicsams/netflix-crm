@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,6 +31,7 @@ export default function UpdateClientDialog({
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: UpdateClientDialogProps) {
+  const idPrefix = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const isControlled = controlledOpen !== undefined;
@@ -100,8 +101,14 @@ export default function UpdateClientDialog({
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <div>
-            <Label>Nombre del cliente</Label>
-            <Input {...register("clientName")} />
+            <Label htmlFor={`${idPrefix}-name`}>Nombre del cliente</Label>
+            <Input
+              id={`${idPrefix}-name`}
+              autoComplete="name"
+              enterKeyHint="next"
+              aria-invalid={!!errors.clientName}
+              {...register("clientName")}
+            />
             {errors.clientName && (
               <p className="text-destructive text-sm">
                 {String(errors.clientName.message)}
@@ -110,8 +117,16 @@ export default function UpdateClientDialog({
           </div>
 
           <div>
-            <Label>Numero de telefono</Label>
-            <Input {...register("phoneNumber")} />
+            <Label htmlFor={`${idPrefix}-phone`}>Número de teléfono</Label>
+            <Input
+              id={`${idPrefix}-phone`}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              enterKeyHint="done"
+              aria-invalid={!!errors.phoneNumber}
+              {...register("phoneNumber")}
+            />
             {errors.phoneNumber && (
               <p className="text-destructive text-sm">
                 {String(errors.phoneNumber.message)}
@@ -120,7 +135,9 @@ export default function UpdateClientDialog({
           </div>
 
           {errorMessage && (
-            <p className="text-destructive text-sm">{errorMessage}</p>
+            <p role="alert" className="text-destructive text-sm">
+              {errorMessage}
+            </p>
           )}
 
           <div className="flex justify-end gap-2">

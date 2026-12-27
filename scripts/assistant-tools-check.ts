@@ -39,7 +39,7 @@ const SAMPLES: Record<string, Record<string, unknown>[]> = {
   listarCuentas: [{}, { soloConPantallasLibres: true }],
   listarServicios: [{}],
   resumenGanancias: [{}, { desde: "2026-01-01", hasta: "2026-12-31" }],
-  listarRetiros: [{}, { moneda: "USDT" }],
+  listarCostos: [{}, { moneda: "USDT" }],
 };
 
 const failures: string[] = [];
@@ -148,10 +148,10 @@ async function main() {
     `history: ${history.length} model message(s), ${historyText.length} chars`,
   );
 
-  // "¿Cuánto vendí este mes?" must match the Ventas tab: same sales, same
-  // Venezuela-time month
+  // "¿Cuánto vendí y gané este mes?" must match the Finanzas tab: same sales
+  // and costs, same Venezuela-time month
   const { from, to } = monthRange(currentMonth());
-  const [earnings, month] = await Promise.all([
+  const [earnings, monthSales, monthCosts] = await Promise.all([
     tools.resumenGanancias.execute!({}, {
       toolCallId: "check-month",
       messages: [],
@@ -159,25 +159,43 @@ async function main() {
     } as never),
     prisma.sale.aggregate({
       where: { userId: user.id, voidedAt: null, soldAt: { gte: from, lt: to } },
-      _sum: { grossBs: true, netBs: true },
+      _sum: { grossBs: true },
+      _count: { _all: true },
+    }),
+    prisma.cost.aggregate({
+      where: {
+        userId: user.id,
+        voidedAt: null,
+        incurredAt: { gte: from, lt: to },
+      },
+      _sum: { amountBs: true },
       _count: { _all: true },
     }),
   ]);
-  const { salesCount, salesBs, profitBs } = earnings as {
+  const { salesCount, salesBs, costsCount, costsBs, profitBs } = earnings as {
     salesCount: number;
     salesBs: number;
+    costsCount: number;
+    costsBs: number;
     profitBs: number;
   };
+  const expectedSalesBsCents = monthSales._sum.grossBs ?? 0;
+  const expectedCostsBsCents = monthCosts._sum.amountBs ?? 0;
+  const expectedProfitBsCents = expectedSalesBsCents - expectedCostsBsCents;
   if (
-    salesCount !== month._count._all ||
-    Math.round(salesBs * 100) !== (month._sum.grossBs ?? 0) ||
-    Math.round(profitBs * 100) !== (month._sum.netBs ?? 0)
+    salesCount !== monthSales._count._all ||
+    costsCount !== monthCosts._count._all ||
+    Math.round(salesBs * 100) !== expectedSalesBsCents ||
+    Math.round(costsBs * 100) !== expectedCostsBsCents ||
+    Math.round(profitBs * 100) !== expectedProfitBsCents
   ) {
     failures.push(
-      `resumenGanancias: this month (${salesCount} sales, ${salesBs} Bs) differs from the Ventas tab (${month._count._all} sales, ${(month._sum.grossBs ?? 0) / 100} Bs)`,
+      `resumenGanancias: this month (${salesCount} sales, ${salesBs} Bs, ${costsBs} Bs costs, ${profitBs} Bs profit) differs from the Finanzas tab`,
     );
   }
-  console.log(`month ${currentMonth()}: ${salesCount} sale(s), ${salesBs} Bs`);
+  console.log(
+    `month ${currentMonth()}: ${salesCount} sale(s) (${salesBs} Bs), ${costsCount} cost(s) (${costsBs} Bs), profit ${profitBs} Bs`,
+  );
 
   if (failures.length) {
     console.error(`\nFAILED (${failures.length}):`);

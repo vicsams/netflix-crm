@@ -71,10 +71,9 @@ export default function SaleVoidAction({ sale }: { sale: SaleRow }) {
             <AlertDialogTitle>¿Anular esta venta?</AlertDialogTitle>
             <AlertDialogDescription>
               La venta de {sale.clientName} ({sale.serviceName}) por{" "}
-              {bs(sale.grossBs)} quedará marcada como anulada y no contará en
-              los totales. Se descontará su ganancia ({bs(sale.netBs)}) del
-              banco. Las fechas de la suscripción no cambian; si hace falta,
-              corrígelas desde Editar.
+              {bs(sale.grossBs)} quedará marcada como anulada y dejará de
+              sumarse en las ventas y ganancias del mes. Las fechas de la
+              suscripción no cambian; si hace falta, corrígelas desde Editar.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

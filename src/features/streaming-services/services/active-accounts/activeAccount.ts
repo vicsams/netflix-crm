@@ -1,11 +1,18 @@
 import axiosInstance from "@/shared/lib/axiosInstance";
-import { ActiveAccountProps } from "@/features/streaming-services/types/activeAccount";
+import type {
+  AccountCostCurrency,
+  ActiveAccountProps,
+} from "@/features/streaming-services/types/activeAccount";
 
 export async function createActiveAccount(data: {
   email: string;
   password: string;
   serviceId: string;
   expirationDate: string;
+  costAmount?: number | null;
+  costCurrency?: AccountCostCurrency | null;
+  rate?: number;
+  rateSource?: "BINANCE" | "CUSTOM";
 }) {
   const response = await axiosInstance.post("/active-account", data);
   return response.data;
@@ -23,6 +30,11 @@ export async function updateActiveAccount(
     password?: string;
     serviceId?: string;
     expirationDate?: string;
+    costAmount?: number | null;
+    costCurrency?: AccountCostCurrency | null;
+    recordCost?: boolean;
+    rate?: number;
+    rateSource?: "BINANCE" | "CUSTOM";
   },
 ) {
   const response = await axiosInstance.patch(`/active-account/${id}`, data);

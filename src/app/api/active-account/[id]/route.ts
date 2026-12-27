@@ -4,6 +4,7 @@ import { requireUser } from "@/shared/lib/session";
 import { decryptSecret, encryptSecret } from "@/shared/lib/crypto";
 import { createActiveAccountSchema } from "@/features/streaming-services/schemas";
 import { isUniqueViolation } from "@/shared/lib/db-errors";
+import { buildCost, costInputSchema } from "@/features/sales/server/costs";
 
 export async function PATCH(
   req: Request,
@@ -16,16 +17,18 @@ export async function PATCH(
 
     const body = await req.json();
 
-    // Allow partial updates
     const parsed = createActiveAccountSchema.partial().safeParse(body);
-
     if (!parsed.success) {
       return NextResponse.json({ message: "Datos inválidos" }, { status: 400 });
     }
 
     const owned = await prisma.activeAccount.findFirst({
       where: { id, userId },
-      select: { id: true },
+      select: {
+        id: true,
+        email: true,
+        service: { select: { serviceName: true } },
+      },
     });
 
     if (!owned) {
@@ -35,10 +38,11 @@ export async function PATCH(
       );
     }
 
+    let nextServiceName = owned.service?.serviceName ?? null;
     if (parsed.data.serviceId) {
       const serviceExists = await prisma.service.findFirst({
         where: { id: parsed.data.serviceId, createdById: userId },
-        select: { id: true },
+        select: { id: true, serviceName: true },
       });
 
       if (!serviceExists) {
@@ -47,21 +51,91 @@ export async function PATCH(
           { status: 404 },
         );
       }
+      nextServiceName = serviceExists.serviceName;
+    }
+
+    const {
+      costAmount,
+      costCurrency,
+      recordCost,
+      rate,
+      rateSource,
+      expirationDate,
+      password,
+      ...restData
+    } = parsed.data;
+
+    let costUpdate: {
+      costAmount?: number | null;
+      costCurrency?: "BS" | "USDT" | null;
+    } = {};
+    let parsedCost: ReturnType<typeof costInputSchema.parse> | null = null;
+
+    if (costAmount === null) {
+      costUpdate = { costAmount: null, costCurrency: null };
+    } else if (costAmount !== undefined) {
+      if (costCurrency !== "BS" && costCurrency !== "USDT") {
+        return NextResponse.json(
+          { message: "Selecciona una moneda válida (Bs o USDT)" },
+          { status: 400 },
+        );
+      }
+      const costInCents = Math.round(costAmount * 100);
+      if (costInCents <= 0) {
+        return NextResponse.json(
+          { message: "El costo debe ser mayor que 0" },
+          { status: 400 },
+        );
+      }
+      costUpdate = { costAmount: costInCents, costCurrency };
+
+      if (recordCost) {
+        const check = costInputSchema.safeParse({
+          amount: costAmount,
+          currency: costCurrency,
+          rate,
+          rateSource,
+        });
+        if (!check.success) {
+          return NextResponse.json(
+            { message: "Tasa de cambio inválida para registrar el costo" },
+            { status: 400 },
+          );
+        }
+        parsedCost = check.data;
+      }
     }
 
     const dataToUpdate = {
-      ...parsed.data,
-      ...(parsed.data.expirationDate && {
-        expirationDate: new Date(parsed.data.expirationDate),
+      ...restData,
+      ...costUpdate,
+      ...(expirationDate && {
+        expirationDate: new Date(expirationDate),
       }),
-      ...(parsed.data.password && {
-        password: encryptSecret(parsed.data.password),
+      ...(password && {
+        password: encryptSecret(password),
       }),
     };
 
-    const updatedAccount = await prisma.activeAccount.update({
-      where: { id },
-      data: dataToUpdate,
+    const updatedAccount = await prisma.$transaction(async (tx) => {
+      const account = await tx.activeAccount.update({
+        where: { id },
+        data: dataToUpdate,
+      });
+
+      if (parsedCost) {
+        await tx.cost.create({
+          data: buildCost(parsedCost, {
+            userId,
+            activeAccountId: account.id,
+            serviceName: nextServiceName,
+            accountEmail: account.email,
+            note: "Renovación de cuenta",
+          }),
+        });
+      }
+
+      return account;
     });
 
     return NextResponse.json({

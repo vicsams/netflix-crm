@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ export default function UpdateScreenDialog({
   open,
   onOpenChange,
 }: UpdateScreenDialogProps) {
+  const idPrefix = useId();
   const queryClient = useQueryClient();
 
   const {
@@ -76,8 +78,13 @@ export default function UpdateScreenDialog({
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <div>
-            <Label>Nombre del perfil</Label>
-            <Input {...register("profileName")} />
+            <Label htmlFor={`${idPrefix}-name`}>Nombre del perfil</Label>
+            <Input
+              id={`${idPrefix}-name`}
+              enterKeyHint="next"
+              aria-invalid={!!errors.profileName}
+              {...register("profileName")}
+            />
             {errors.profileName && (
               <p className="text-destructive text-sm font-medium">
                 {String(errors.profileName.message)}
@@ -86,12 +93,16 @@ export default function UpdateScreenDialog({
           </div>
 
           <div>
-            <Label>PIN</Label>
+            <Label htmlFor={`${idPrefix}-pin`}>PIN</Label>
             <Input
+              id={`${idPrefix}-pin`}
               type="text"
               maxLength={4}
               inputMode="numeric"
+              pattern="\d{4}"
+              enterKeyHint="done"
               autoComplete="off"
+              aria-invalid={!!errors.profilePIN}
               {...register("profilePIN")}
             />
             {errors.profilePIN && (

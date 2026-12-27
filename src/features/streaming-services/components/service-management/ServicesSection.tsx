@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import CreateServiceDialog from "@/features/streaming-services/components/service-management/CreateServiceDialog";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import { ChevronDown } from "lucide-react";
 import useIsMobile from "@/shared/hooks/useIsMobile";
 
 export default function ServicesSection() {
+  const contentId = useId();
   const [serviceIsOpen, setServiceIsOpen] = useState(false);
   const [cardsVisible, setCardsVisible] = useState(false);
   const isMobile = useIsMobile();
@@ -46,34 +47,40 @@ export default function ServicesSection() {
   }, [isLoading, data]);
 
   return (
-    <div
-      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out ${
+    <section
+      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none ${
         serviceIsOpen
           ? "max-sm:max-h-94"
           : "max-sm:max-h-17 max-sm:overflow-y-hidden"
       }`}
     >
-      <div
-        onClick={handleServiceClick}
-        className="bg-card sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-4"
-      >
-        <div className="flex items-center gap-1">
+      <div className="bg-card sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-4">
+        {isMobile ? (
+          <h2 className="text-lg font-bold">
+            <button
+              type="button"
+              aria-expanded={serviceIsOpen}
+              aria-controls={contentId}
+              onClick={handleServiceClick}
+              className="focus-visible:outline-ring flex items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <span>Servicios</span>
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-5 w-5 transition-transform duration-300 motion-reduce:transition-none ${
+                  serviceIsOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </h2>
+        ) : (
           <h2 className="text-lg font-bold">Servicios</h2>
-          {isMobile && (
-            <ChevronDown
-              className={`h-5 w-5 transition-transform duration-300 ${
-                serviceIsOpen ? "rotate-180" : ""
-              }`}
-            />
-          )}
-        </div>
+        )}
 
-        <div onClick={(e) => e.stopPropagation()}>
-          <CreateServiceDialog />
-        </div>
+        <CreateServiceDialog />
       </div>
 
-      <div>
+      <div id={contentId}>
         {isLoading && (
           <div className="grid grid-cols-3 gap-4 px-4 pb-4 max-2xl:grid-cols-2 max-lg:grid-cols-1">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -110,7 +117,7 @@ export default function ServicesSection() {
               return (
                 <Item
                   key={service.id}
-                  className={`col-span-1 items-center rounded-xl shadow-md transition-all duration-300 ease-out ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
+                  className={`col-span-1 items-center rounded-xl shadow-md transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
                   style={{
                     backgroundColor,
                     // transitionDelay: `${index * 60}ms`,
@@ -142,6 +149,6 @@ export default function ServicesSection() {
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }

@@ -159,6 +159,9 @@ export default function SignUpForm() {
                     <Input
                       id="name"
                       autoComplete="name"
+                      enterKeyHint="next"
+                      required
+                      aria-invalid={fieldState.invalid}
                       placeholder="Su nombre"
                       {...field}
                     />
@@ -178,7 +181,11 @@ export default function SignUpForm() {
                     <Input
                       id="email"
                       type="email"
-                      autoComplete="email"
+                      autoComplete="username"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      required
+                      aria-invalid={fieldState.invalid}
                       placeholder="correo@ejemplo.com"
                       {...field}
                     />
@@ -198,6 +205,11 @@ export default function SignUpForm() {
                     <PasswordInput
                       id="password"
                       autoComplete="new-password"
+                      minLength={8}
+                      maxLength={128}
+                      enterKeyHint="done"
+                      required
+                      aria-invalid={fieldState.invalid}
                       placeholder="Ingrese una contraseña"
                       {...field}
                     />

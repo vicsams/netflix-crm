@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import ActiveAccountActions from "@/features/streaming-services/components/active-accounts/ActiveAccountActions";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { formatDate } from "@/shared/lib/date";
+import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
 import {
   Item,
@@ -36,9 +37,9 @@ function CopyButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="text-muted-foreground hover:text-foreground size-6 shrink-0"
+      className="text-muted-foreground hover:text-foreground min-h-6 min-w-6 size-6 shrink-0"
     >
-      <Copy className="size-3.5" />
+      <Copy aria-hidden="true" className="size-3.5" />
     </Button>
   );
 }
@@ -48,14 +49,14 @@ export default function ActiveAccountCard({
 }: {
   activeAccount: ActiveAccountProps;
 }) {
+  const screensId = useId();
   const [showScreens, setShowScreens] = useState(false);
   const [selectedScreen, setSelectedScreen] = useState<ScreenProps | null>(
     null,
   );
   const isMobile = useIsMobile();
 
-  const handleCopyProfile = (e: React.MouseEvent, screen: ScreenProps) => {
-    e.stopPropagation();
+  const handleCopyProfile = (screen: ScreenProps) => {
     const textToCopy = `Correo electrónico: ${activeAccount.email}
 Contraseña: ${activeAccount.password}
 Perfil: ${screen.profileName}
@@ -115,14 +116,25 @@ PIN: ${formatPin(screen.profilePIN)}`;
               <span className="font-semibold">Expiración:</span>{" "}
               {formatDate(new Date(activeAccount.expirationDate).toISOString())}
             </ItemDescription>
+            {typeof activeAccount.costAmount === "number" &&
+              activeAccount.costAmount > 0 && (
+                <ItemDescription className="text-foreground">
+                  <span className="font-semibold">Costo:</span>{" "}
+                  {formatMoney(activeAccount.costAmount / 100)}{" "}
+                  {activeAccount.costCurrency === "BS" ? "Bs" : "USDT"}
+                </ItemDescription>
+              )}
           </div>
         </div>
 
         {activeAccount.screens && activeAccount.screens.length > 0 && (
           <div className="text-sm">
             <Button
+              type="button"
               variant="link"
               size="sm"
+              aria-expanded={showScreens}
+              aria-controls={screensId}
               className="text-muted-foreground hover:text-lumina-crimson-light flex h-8 cursor-pointer items-center gap-1 px-0!"
               onClick={() => setShowScreens(!showScreens)}
             >
@@ -131,97 +143,65 @@ PIN: ${formatPin(screen.profilePIN)}`;
                 {activeAccount.screens.length}/5)
               </span>
               <ChevronDown
-                className={`h-4 w-4 transition-transform duration-300 ${showScreens ? "rotate-180" : ""}`}
+                aria-hidden="true"
+                className={`h-4 w-4 transition-transform duration-300 motion-reduce:transition-none ${showScreens ? "rotate-180" : ""}`}
               />
             </Button>
 
             <div
-              className={`grid w-full grid-cols-1 gap-2 overflow-hidden transition-all duration-300 ease-in-out ${
-                showScreens ? "mt-2 max-h-70 opacity-100" : "max-h-0 opacity-0"
+              id={screensId}
+              inert={!showScreens}
+              className={`grid w-full grid-cols-1 gap-2 overflow-hidden transition-[height,opacity,margin] duration-300 ease-out motion-reduce:transition-none ${
+                showScreens ? "mt-2 h-auto opacity-100" : "mt-0 h-0 opacity-0"
               }`}
             >
-              {isMobile
-                ? activeAccount.screens.map((screen) => (
-                    <div key={screen.id}>
-                      <div>
-                        <div
-                          className="group text-foreground flex cursor-pointer items-center justify-between gap-2 rounded-full border pl-4 font-medium transition-colors"
-                          onClick={() =>
-                            setSelectedScreen({
-                              ...screen,
-                              activeAccountId: activeAccount.id,
-                            })
-                          }
-                        >
-                          <div className="flex flex-col pr-2">
-                            <div className="flex h-4 items-center gap-2 text-left text-sm">
-                              <span>{screen.profileName}</span>
-                              <Separator orientation="vertical" />
-                              <span className="text-muted-foreground text-left text-xs">
-                                PIN: {formatPin(screen.profilePIN)}
-                              </span>
-                            </div>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Copiar datos del perfil ${screen.profileName}`}
-                            className="hover:bg-accent! h-7 w-7 shrink-0 rounded-full transition-opacity group-hover:opacity-100"
-                            onClick={(e) => {
-                              handleCopyProfile(e, {
-                                ...screen,
-                                activeAccountId: activeAccount.id,
-                              });
-                            }}
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                : activeAccount.screens.map((screen) => (
-                    <Tooltip key={screen.id}>
-                      <TooltipTrigger asChild>
-                        <div
-                          className="group text-foreground flex cursor-pointer items-center justify-between gap-2 rounded-full border pl-4 font-medium transition-colors"
-                          onClick={() =>
-                            setSelectedScreen({
-                              ...screen,
-                              activeAccountId: activeAccount.id,
-                            })
-                          }
-                        >
-                          <div className="flex flex-col pr-2">
-                            <div className="flex h-4 items-center gap-2 text-left text-sm">
-                              <span>{screen.profileName}</span>
-                              <Separator orientation="vertical" />
-                              <span className="text-muted-foreground text-left text-xs">
-                                PIN: {formatPin(screen.profilePIN)}
-                              </span>
-                            </div>
-                          </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Copiar datos del perfil ${screen.profileName}`}
-                            className="hover:bg-accent! h-7 w-7 shrink-0 rounded-full transition-opacity group-hover:opacity-100"
-                            onClick={(e) => {
-                              handleCopyProfile(e, {
-                                ...screen,
-                                activeAccountId: activeAccount.id,
-                              });
-                            }}
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Actualizar &quot;{screen.profileName}&quot;</p>
-                      </TooltipContent>
-                    </Tooltip>
-                  ))}
+              {activeAccount.screens.map((screen) => {
+                const screenPayload = {
+                  ...screen,
+                  activeAccountId: activeAccount.id,
+                };
+                const editButton = (
+                  <button
+                    type="button"
+                    className="focus-visible:outline-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-full py-1.5 pr-2 pl-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2"
+                    onClick={() => setSelectedScreen(screenPayload)}
+                  >
+                    <span className="truncate">{screen.profileName}</span>
+                    <Separator orientation="vertical" className="h-4" />
+                    <span className="text-muted-foreground shrink-0 text-xs">
+                      PIN: {formatPin(screen.profilePIN)}
+                    </span>
+                  </button>
+                );
+
+                return (
+                  <div
+                    key={screen.id}
+                    className="group text-foreground flex items-center justify-between gap-1 rounded-full border transition-colors"
+                  >
+                    {isMobile ? (
+                      editButton
+                    ) : (
+                      <Tooltip>
+                        <TooltipTrigger asChild>{editButton}</TooltipTrigger>
+                        <TooltipContent>
+                          <p>Actualizar &quot;{screen.profileName}&quot;</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Copiar datos del perfil ${screen.profileName}`}
+                      className="hover:bg-accent! h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-full"
+                      onClick={() => handleCopyProfile(screenPayload)}
+                    >
+                      <Copy aria-hidden="true" className="h-4 w-4" />
+                    </Button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

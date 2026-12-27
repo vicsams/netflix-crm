@@ -63,6 +63,7 @@ export default function ClientsTable() {
             columns={columns}
             data={data ?? []}
             emptyMessage="No se encontraron clientes"
+            ariaLabel="Clientes"
           />
         )}
       </CardContent>

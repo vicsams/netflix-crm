@@ -38,6 +38,10 @@ export const updateClientSchema = createClientSchema.partial();
 
 export type UpdateClientValues = z.infer<typeof updateClientSchema>;
 
+export const accountCostCurrencySchema = z.enum(["BS", "USDT"]);
+
+export type AccountCostCurrency = z.infer<typeof accountCostCurrencySchema>;
+
 export const createActiveAccountSchema = z.object({
   email: z.email("Correo no válido"),
   password: z.string().min(1, "La contraseña es obligatoria"),
@@ -45,6 +49,15 @@ export const createActiveAccountSchema = z.object({
   expirationDate: z.string().refine((date) => !isNaN(Date.parse(date)), {
     message: "Fecha inválida",
   }),
+  costAmount: z
+    .number({ error: "Ingresa un costo válido" })
+    .positive("El costo debe ser mayor que 0")
+    .optional()
+    .nullable(),
+  costCurrency: accountCostCurrencySchema.optional().nullable(),
+  recordCost: z.boolean().optional(),
+  rate: z.number().positive().max(1_000_000_000).optional(),
+  rateSource: z.enum(["BINANCE", "CUSTOM"]).optional(),
 });
 
 export type CreateActiveAccountValues = z.infer<
@@ -67,9 +80,6 @@ export const createClientStatusSchema = z
     amount: z.number().int().optional().nullable(),
     priceSource: z.enum(["BINANCE", "CUSTOM"]),
     customUsdtRate: z.number().optional().nullable(),
-    supplierPrice: z
-      .number()
-      .min(0, "El precio del proveedor no puede ser negativo"),
   })
   .superRefine((data, ctx) => {
     if (data.priceSource === "CUSTOM") {
@@ -116,9 +126,6 @@ export const renewClientStatusSchema = z
     amount: z.number().int().optional().nullable(),
     priceSource: z.enum(["BINANCE", "CUSTOM"]),
     customUsdtRate: z.number().optional().nullable(),
-    supplierPrice: z
-      .number()
-      .min(0, "El precio del proveedor no puede ser negativo"),
   })
   .superRefine((data, ctx) => {
     if (data.priceSource === "CUSTOM") {

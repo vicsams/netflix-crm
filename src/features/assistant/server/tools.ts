@@ -349,6 +349,8 @@ export function createAssistantTools(userId: string) {
             id: true,
             email: true,
             expirationDate: true,
+            costAmount: true,
+            costCurrency: true,
             service: { select: { serviceName: true } },
             screens: {
               select: {
@@ -383,6 +385,8 @@ export function createAssistantTools(userId: string) {
               email: account.email,
               serviceName: account.service?.serviceName ?? null,
               expirationDate: account.expirationDate.toISOString(),
+              costAmount: fromCents(account.costAmount),
+              costCurrency: account.costCurrency,
               screensTotal: account.screens.length,
               screensUsed: account.screens.length - freeProfiles.length,
               screensFree: freeProfiles.length,
@@ -413,6 +417,8 @@ export function createAssistantTools(userId: string) {
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
             servicio: row.serviceName,
             vence: row.expirationDate.slice(0, 10),
+            costo: row.costAmount,
+            monedaCosto: row.costCurrency,
             pantallas: row.screensTotal,
             ocupadas: row.screensUsed,
             libres: row.screensFree,
@@ -469,113 +475,200 @@ export function createAssistantTools(userId: string) {
 
     resumenGanancias: tool({
       description:
-        "Resumen de dinero: saldo actual en banco (Bs) y Binance (USDT), y el historial de ventas (suscripciones nuevas y renovaciones, sin las anuladas) en un rango de fechas, por servicio: lo que pagaron los clientes, el costo del proveedor y la ganancia, en Bs y en USDT a la tasa de cada venta. El historial empieza con la primera venta registrada en la app.",
+        "Resumen financiero en un rango de fechas: ventas totales (suscripciones nuevas y renovaciones vigentes), costos registrados (compras/renovaciones de cuentas vigentes) y ganancia neta (ventas menos costos, puede ser negativa si los costos superan las ventas), en Bs y en USDT a la tasa de cada operación, además del desglose por servicio.",
       inputSchema: z.object(dateRangeInput),
       execute: async ({ desde, hasta }) => {
-        // Days in Venezuela time, like the Ventas tab, so "este mes" matches
+        // Days in Venezuela time, like the Finanzas tab, so "este mes" matches
         // its totals whatever the server's timezone
         const { from, to, toExclusive } = dayRange(
           desde ?? `${currentMonth()}-01`,
           hasta ?? dayOf(new Date()),
         );
 
-        const [bank, sales] = await Promise.all([
-          prisma.bankEarnings.findUnique({
-            where: { userId },
-            select: { total: true, totalUsdt: true },
-          }),
+        const range = {
+          gte: dayStart(toDay(from)!),
+          lt: dayStart(toDay(toExclusive)!),
+        };
+
+        const [sales, costs] = await Promise.all([
           prisma.sale.groupBy({
             by: ["serviceName"],
             where: {
               userId,
               voidedAt: null,
-              soldAt: {
-                gte: dayStart(toDay(from)!),
-                lt: dayStart(toDay(toExclusive)!),
-              },
+              soldAt: range,
             },
             _sum: {
               grossBs: true,
-              supplierBs: true,
-              netBs: true,
               grossUsdt: true,
-              netUsdt: true,
+            },
+            _count: { _all: true },
+          }),
+          prisma.cost.groupBy({
+            by: ["serviceName"],
+            where: {
+              userId,
+              voidedAt: null,
+              incurredAt: range,
+            },
+            _sum: {
+              amountBs: true,
+              amountUsdt: true,
             },
             _count: { _all: true },
           }),
         ]);
 
-        // Sums in cents, converted once, so totals don't pick up float noise
-        const cents = (key: keyof (typeof sales)[number]["_sum"]) =>
-          sales.reduce((total, group) => total + (group._sum[key] ?? 0), 0);
+        const salesBsCents = sales.reduce(
+          (total, group) => total + (group._sum.grossBs ?? 0),
+          0,
+        );
+        const salesUsdtCents = sales.reduce(
+          (total, group) => total + (group._sum.grossUsdt ?? 0),
+          0,
+        );
+        const salesCount = sales.reduce(
+          (total, group) => total + group._count._all,
+          0,
+        );
 
-        const byService = sales
-          .map((group) => ({
-            serviceName: group.serviceName,
-            count: group._count._all,
-            totalBs: (group._sum.grossBs ?? 0) / 100,
-            totalUsdt: (group._sum.grossUsdt ?? 0) / 100,
-            costBs: (group._sum.supplierBs ?? 0) / 100,
-            profitBs: (group._sum.netBs ?? 0) / 100,
-            profitUsdt: (group._sum.netUsdt ?? 0) / 100,
+        const costsBsCents = costs.reduce(
+          (total, group) => total + (group._sum.amountBs ?? 0),
+          0,
+        );
+        const costsUsdtCents = costs.reduce(
+          (total, group) => total + (group._sum.amountUsdt ?? 0),
+          0,
+        );
+        const costsCount = costs.reduce(
+          (total, group) => total + group._count._all,
+          0,
+        );
+
+        const serviceMap = new Map<
+          string,
+          {
+            serviceName: string;
+            salesCount: number;
+            salesBsCents: number;
+            salesUsdtCents: number;
+            costsCount: number;
+            costsBsCents: number;
+            costsUsdtCents: number;
+          }
+        >();
+
+        for (const group of sales) {
+          const name = group.serviceName;
+          serviceMap.set(name, {
+            serviceName: name,
+            salesCount: group._count._all,
+            salesBsCents: group._sum.grossBs ?? 0,
+            salesUsdtCents: group._sum.grossUsdt ?? 0,
+            costsCount: 0,
+            costsBsCents: 0,
+            costsUsdtCents: 0,
+          });
+        }
+
+        for (const group of costs) {
+          const name = group.serviceName ?? "Sin servicio";
+          const existing = serviceMap.get(name) ?? {
+            serviceName: name,
+            salesCount: 0,
+            salesBsCents: 0,
+            salesUsdtCents: 0,
+            costsCount: 0,
+            costsBsCents: 0,
+            costsUsdtCents: 0,
+          };
+          existing.costsCount += group._count._all;
+          existing.costsBsCents += group._sum.amountBs ?? 0;
+          existing.costsUsdtCents += group._sum.amountUsdt ?? 0;
+          serviceMap.set(name, existing);
+        }
+
+        const byService = [...serviceMap.values()]
+          .map((item) => ({
+            serviceName: item.serviceName,
+            count: item.salesCount,
+            costsCount: item.costsCount,
+            totalBs: item.salesBsCents / 100,
+            totalUsdt: item.salesUsdtCents / 100,
+            costBs: item.costsBsCents / 100,
+            costUsdt: item.costsUsdtCents / 100,
+            profitBs: (item.salesBsCents - item.costsBsCents) / 100,
+            profitUsdt: (item.salesUsdtCents - item.costsUsdtCents) / 100,
           }))
-          .sort((a, b) => b.totalBs - a.totalBs);
+          .sort((a, b) => b.totalBs - a.totalBs || b.costBs - a.costBs);
 
         return {
           desde: toDay(from)!,
           hasta: toDay(to)!,
-          bankBs: (bank?.total ?? 0) / 100,
-          bankUsdt: (bank?.totalUsdt ?? 0) / 100,
-          salesCount: sales.reduce(
-            (total, group) => total + group._count._all,
-            0,
-          ),
-          salesBs: cents("grossBs") / 100,
-          salesUsdt: cents("grossUsdt") / 100,
-          costBs: cents("supplierBs") / 100,
-          profitBs: cents("netBs") / 100,
-          profitUsdt: cents("netUsdt") / 100,
+          salesCount,
+          salesBs: salesBsCents / 100,
+          salesUsdt: salesUsdtCents / 100,
+          costsCount,
+          costsBs: costsBsCents / 100,
+          costsUsdt: costsUsdtCents / 100,
+          profitBs: (salesBsCents - costsBsCents) / 100,
+          profitUsdt: (salesUsdtCents - costsUsdtCents) / 100,
           byService,
         };
       },
     }),
 
-    listarRetiros: tool({
+    listarCostos: tool({
       description:
-        "Lista los retiros de fondos (Bs o USDT) con su motivo, en un rango de fechas, y el total retirado por moneda.",
+        "Lista los costos registrados (compras o renovaciones de cuentas y otros gastos vigentes) en un rango de fechas, con sus equivalentes en Bs y USDT.",
       inputSchema: z.object({
+        servicio: z
+          .string()
+          .optional()
+          .describe("Filtrar por nombre del servicio, búsqueda parcial."),
         moneda: z
           .enum(["BS", "USDT"])
           .optional()
-          .describe("Filtrar por moneda."),
+          .describe("Filtrar por la moneda original en que se pagó."),
         ...dateRangeInput,
         limite: limitInput(200),
       }),
-      execute: async ({ moneda, desde, hasta, limite }) => {
-        const { from, to, toExclusive } = dayRange(desde, hasta);
+      execute: async ({ servicio, moneda, desde, hasta, limite }) => {
+        const { from, to, toExclusive } = dayRange(
+          desde ?? `${currentMonth()}-01`,
+          hasta ?? dayOf(new Date()),
+        );
         const where = {
           userId,
+          voidedAt: null,
+          ...(servicio && { serviceName: contains(servicio) }),
           ...(moneda && { currency: moneda }),
-          createdAt: { gte: from, lt: toExclusive },
+          incurredAt: {
+            gte: dayStart(toDay(from)!),
+            lt: dayStart(toDay(toExclusive)!),
+          },
         };
 
-        const [withdrawals, totals] = await Promise.all([
-          prisma.bankWithdrawal.findMany({
+        const [costs, aggregate] = await Promise.all([
+          prisma.cost.findMany({
             where,
             select: {
               id: true,
+              serviceName: true,
+              accountEmail: true,
+              note: true,
               currency: true,
-              amount: true,
-              reason: true,
-              createdAt: true,
+              amountBs: true,
+              amountUsdt: true,
+              rate: true,
+              incurredAt: true,
             },
-            orderBy: { createdAt: "desc" },
+            orderBy: { incurredAt: "desc" },
             take: limite ?? 50,
           }),
-          prisma.bankWithdrawal.groupBy({
-            by: ["currency"],
+          prisma.cost.aggregate({
             where,
-            _sum: { amount: true },
+            _sum: { amountBs: true, amountUsdt: true },
             _count: { _all: true },
           }),
         ]);
@@ -583,33 +676,38 @@ export function createAssistantTools(userId: string) {
         return {
           desde: toDay(from)!,
           hasta: toDay(to)!,
-          total: totals.reduce((sum, group) => sum + group._count._all, 0),
-          totalsByCurrency: totals.map((group) => ({
-            currency: group.currency,
-            amount: (group._sum.amount ?? 0) / 100,
-            count: group._count._all,
-          })),
-          rows: withdrawals.map((withdrawal) => ({
-            id: withdrawal.id,
-            currency: withdrawal.currency,
-            amount: withdrawal.amount / 100,
-            reason: withdrawal.reason,
-            createdAt: withdrawal.createdAt.toISOString(),
+          total: aggregate._count._all,
+          totalBs: (aggregate._sum.amountBs ?? 0) / 100,
+          totalUsdt: (aggregate._sum.amountUsdt ?? 0) / 100,
+          rows: costs.map((cost) => ({
+            id: cost.id,
+            serviceName: cost.serviceName,
+            accountEmail: cost.accountEmail,
+            note: cost.note,
+            currency: cost.currency,
+            amountBs: cost.amountBs / 100,
+            amountUsdt: cost.amountUsdt / 100,
+            rate: Number(cost.rate),
+            incurredAt: cost.incurredAt.toISOString(),
           })),
         };
       },
+      // Strips accountEmail so PII never reaches Gemini
       toModelOutput: ({ output }) => ({
         type: "json",
         value: {
           desde: output.desde,
           hasta: output.hasta,
           total: output.total,
-          totalesPorMoneda: output.totalsByCurrency,
+          totalBs: output.totalBs,
+          totalUsdt: output.totalUsdt,
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
-            fecha: row.createdAt.slice(0, 10),
-            moneda: row.currency,
-            monto: row.amount,
-            motivo: row.reason,
+            fecha: row.incurredAt.slice(0, 10),
+            concepto: row.note ?? "Costo",
+            servicio: row.serviceName,
+            monedaOriginal: row.currency,
+            costoBs: row.amountBs,
+            costoUsdt: row.amountUsdt,
           })),
         },
       }),

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/shared/lib/auth";
@@ -7,6 +8,10 @@ type VerifyEmailSearchParams = {
   email?: string;
   verified?: string;
   error?: string;
+};
+
+export const metadata: Metadata = {
+  title: "Verificar correo | Lumina Play",
 };
 
 // Verification links come back here (see VERIFIED_CALLBACK_URL): with
@@ -23,5 +28,9 @@ export default async function EmailVerificationPage({
     redirect(session ? "/dashboard?verified=1" : "/signin?verified=1");
   }
 
-  return <EmailVerificationWindow email={email ?? ""} linkError={error} />;
+  return (
+    <main>
+      <EmailVerificationWindow email={email ?? ""} linkError={error} />
+    </main>
+  );
 }

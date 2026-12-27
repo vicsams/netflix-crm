@@ -12,16 +12,17 @@ and the income earned in Bs and USDT.
 - **Subscriptions**: link a client to a profile, track expiration and renewals,
   and message the client on WhatsApp
 - **Clients**: customer list with phone numbers
-- **Bank**: income balance in Bs and USDT, conversion using the live Binance P2P
-  USDT/VES rate, and a withdrawals log
-- **Auth**: sign up with email verification and password reset (better-auth + Resend)
+- **Finances**: monthly gross sales, account/business costs in Bs and USDT
+  (frozen at the live Binance P2P USDT/VES or custom rate), net profit, voiding,
+  and CSV export
+- **Auth**: sign up with email verification and password reset (better-auth + Nodemailer/Gmail)
 
 All data is scoped to the signed-in user: two accounts never see each other's data.
 
 ## Stack
 
 Next.js (App Router), React, TypeScript, Prisma + PostgreSQL, better-auth,
-TanStack Query/Table, Tailwind CSS, shadcn/ui, Resend.
+TanStack Query/Table, Tailwind CSS, shadcn/ui, Nodemailer.
 
 ## Getting started
 
@@ -44,4 +45,6 @@ Variables (Production + Preview as needed):
 - `ACCOUNT_ENCRYPTION_KEY`: encrypts streaming account passwords at rest.
   Generate it with `openssl rand -base64 32`. Keep it safe: if it is lost,
   encrypted passwords cannot be recovered.
-- `RESEND_API_KEY` (if using email features)
+- `GMAIL_USER`: Gmail address used to send verification and password reset emails
+- `GMAIL_APP_PASSWORD`: 16-character Google App Password (requires 2-Step Verification on the Gmail account)
+- `EMAIL_FROM` (optional): custom sender header, defaults to `Lumina Play <$GMAIL_USER>`
