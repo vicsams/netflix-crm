@@ -11,9 +11,6 @@ import ServiceActions from "@/features/streaming-services/components/service-man
 import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
   ItemTitle,
 } from "@/shared/components/ui/item";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -87,10 +84,16 @@ export default function ServicesSection() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={`service-skeleton-${index}`}
-                className="bg-muted col-span-1 rounded-lg p-4"
+                className="bg-muted col-span-1 flex flex-col justify-between gap-4 rounded-lg p-4"
               >
-                <Skeleton className="mb-3 h-6 w-2/3" />
-                <Skeleton className="h-4 w-1/2" />
+                <div className="flex items-start justify-between gap-2">
+                  <Skeleton className="h-9 w-9 rounded-lg" />
+                  <Skeleton className="h-7 w-7 rounded-md" />
+                </div>
+                <Skeleton className="h-5 w-2/3" />
+                <div className="flex justify-end">
+                  <Skeleton className="h-5 w-20" />
+                </div>
               </div>
             ))}
           </div>
@@ -114,24 +117,32 @@ export default function ServicesSection() {
             {data.map((service: ServiceProps) => (
               <Item
                 key={service.id}
-                className={`bg-muted hover:bg-secondary/90 border-border/60 col-span-1 items-center gap-3 rounded-lg border transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
+                className={`bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch justify-between gap-4 rounded-lg border p-4 transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
               >
-                <ServiceLogo
-                  serviceName={service.serviceName}
-                  imageUrl={service.imageUrl}
-                  size="md"
-                />
-                <ItemContent className="min-w-0">
-                  <ItemTitle className="text-foreground truncate text-base font-bold">
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <ServiceLogo
+                      serviceName={service.serviceName}
+                      imageUrl={service.imageUrl}
+                      size="md"
+                    />
+                    <div className="-mt-1 -mr-1">
+                      <ServiceActions service={service} />
+                    </div>
+                  </div>
+                  <ItemTitle className="text-foreground w-full truncate text-base leading-snug font-bold tracking-tight">
                     {service.serviceName}
                   </ItemTitle>
-                  <ItemDescription className="text-muted-foreground text-xs font-medium">
+                </div>
+
+                <div className="flex items-baseline justify-end gap-1 border-t border-border/50 pt-3">
+                  <span className="text-foreground text-lg leading-none font-bold tabular-nums">
                     {(service.price / 100).toFixed(2)} {service.currency}
-                  </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <ServiceActions service={service} />
-                </ItemActions>
+                  </span>
+                  <span className="text-muted-foreground text-xs font-medium">
+                    / mes
+                  </span>
+                </div>
               </Item>
             ))}
           </div>
