@@ -14,9 +14,21 @@ import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { currentMonth, dayOf, dayStart } from "@/features/sales/lib/month";
 import {
   defaultServiceColors,
+  formatBsCents,
+  formatUsdtCents,
+  resolveActiveAccount,
   resolveClient,
   resolveService,
+  resolveSubscription,
 } from "@/features/assistant/server/resolvers";
+import {
+  executeCreateSubscription,
+  executeRenewSubscription,
+  parseIsoDay,
+  planCreateSubscription,
+  planRenewSubscription,
+} from "@/features/assistant/server/subscriptions-agent";
+import { formatDate } from "@/shared/lib/date";
 
 export type AgentActionResult = {
   ok: boolean;
@@ -25,6 +37,7 @@ export type AgentActionResult = {
   details?: string[];
   candidates?: string[];
   recordId?: string;
+  subscriptionId?: string;
 };
 
 // Read-only CRM queries the assistant can call. Every query is scoped to the
@@ -1122,6 +1135,436 @@ export function createAssistantTools(userId: string) {
         },
       }),
     }),
+
+    // =========================================================================
+    // FASE 2: SUSCRIPCIONES, RENOVACIONES Y RECORDATORIOS
+    // =========================================================================
+
+    crearSuscripcion: tool({
+      description:
+        "Crea una nueva suscripción para un cliente (existente o nuevo si se pasa telefonoNuevoCliente) y registra la venta correspondiente. Si no se indica cuenta ni perfil, selecciona automáticamente una pantalla libre del servicio. Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        clienteId: z.string().optional().describe("ID interno del cliente."),
+        clienteNombre: z
+          .string()
+          .optional()
+          .describe("Nombre del cliente (existente o nuevo)."),
+        telefonoNuevoCliente: z
+          .string()
+          .optional()
+          .describe(
+            "Solo si el cliente aún no existe: teléfono con código de país para crearlo al vuelo.",
+          ),
+        servicioId: z.string().optional().describe("ID interno del servicio."),
+        servicioNombre: z
+          .string()
+          .optional()
+          .describe('Nombre del servicio (ej. "Netflix", "Disney+").'),
+        cuentaId: z
+          .string()
+          .optional()
+          .describe("ID interno de la cuenta activa (opcional; si se omite se elige una libre)."),
+        correoCuenta: z
+          .string()
+          .optional()
+          .describe("Correo de la cuenta activa si el usuario lo mencionó explícitamente."),
+        pantallaId: z
+          .string()
+          .optional()
+          .describe("ID interno de la pantalla/perfil (opcional)."),
+        nombrePerfil: z
+          .string()
+          .optional()
+          .describe("Nombre del perfil dentro de la cuenta (opcional)."),
+        dias: z
+          .number()
+          .int()
+          .min(1)
+          .max(365)
+          .optional()
+          .describe("Duración en días (por defecto 30)."),
+        fechaVencimiento: z
+          .string()
+          .optional()
+          .describe("Fecha exacta de vencimiento AAAA-MM-DD (anula 'dias')."),
+        tasaUsdt: z
+          .number()
+          .positive()
+          .optional()
+          .describe("Tasa manual en Bs/USDT. Si se omite se usa Binance P2P."),
+        montoBsManual: z
+          .number()
+          .nonnegative()
+          .optional()
+          .describe("Monto manual a cobrar en Bs si difiere del precio calculado."),
+        registrarVenta: z
+          .boolean()
+          .optional()
+          .describe("Por defecto true. Usa false solo si es cortesía sin ingreso."),
+      }),
+      execute: async (input): Promise<AgentActionResult> => {
+        const plan = await planCreateSubscription(userId, input);
+        if (!plan.ok) {
+          return {
+            ok: false,
+            action: "No se pudo crear la suscripción",
+            summary: plan.error,
+            candidates: plan.candidates,
+          };
+        }
+
+        const created = await executeCreateSubscription(userId, plan);
+        return {
+          ok: true,
+          action: "Suscripción creada",
+          summary: `Se creó la suscripción de ${plan.service.serviceName} para ${plan.clientDisplayName}.`,
+          details: [
+            `Cuenta: ${plan.accountEmail} · Perfil: ${plan.profileName}`,
+            `Vencimiento: ${formatDate(plan.expirationDate.toISOString())}`,
+            plan.saleData
+              ? `Venta registrada: ${formatBsCents(plan.saleData.grossBs)} (${formatUsdtCents(plan.saleData.grossUsdt)})`
+              : "Sin venta registrada",
+          ],
+          recordId: created.id,
+          subscriptionId: created.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          suscripcionId: output.subscriptionId ?? null,
+        },
+      }),
+    }),
+
+    renovarSuscripcion: tool({
+      description:
+        "Renueva una suscripción existente extendiendo su fecha de vencimiento, limpiando la marca de recordatorio y registrando la venta de renovación. Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        suscripcionId: z
+          .string()
+          .optional()
+          .describe("ID interno de la suscripción."),
+        clienteNombre: z
+          .string()
+          .optional()
+          .describe("Nombre del cliente si no tienes el ID."),
+        servicioNombre: z
+          .string()
+          .optional()
+          .describe("Nombre del servicio para desambiguar si el cliente tiene varios."),
+        dias: z
+          .number()
+          .int()
+          .min(1)
+          .max(365)
+          .optional()
+          .describe("Días a sumar (por defecto 30)."),
+        meses: z
+          .number()
+          .int()
+          .min(1)
+          .max(12)
+          .optional()
+          .describe("Meses de 30 días a sumar (ej. 1, 3)."),
+        fechaVencimiento: z
+          .string()
+          .optional()
+          .describe("Nueva fecha exacta de vencimiento AAAA-MM-DD."),
+        tasaUsdt: z
+          .number()
+          .positive()
+          .optional()
+          .describe("Tasa manual Bs/USDT (por defecto Binance P2P)."),
+        montoBsManual: z
+          .number()
+          .nonnegative()
+          .optional()
+          .describe("Monto manual en Bs si difiere del calculado."),
+      }),
+      execute: async (input): Promise<AgentActionResult> => {
+        const plan = await planRenewSubscription(userId, input);
+        if (!plan.ok) {
+          return {
+            ok: false,
+            action: "No se pudo renovar la suscripción",
+            summary: plan.error,
+            candidates: plan.candidates,
+          };
+        }
+
+        const updated = await executeRenewSubscription(userId, plan);
+        return {
+          ok: true,
+          action: "Suscripción renovada",
+          summary: `Se renovó ${plan.subscription.service.serviceName} para ${plan.subscription.client.clientName}.`,
+          details: [
+            `Nuevo vencimiento: ${formatDate(plan.nextExpiration.toISOString())}`,
+            `Venta registrada: ${formatBsCents(plan.saleData.grossBs)} (${formatUsdtCents(plan.saleData.grossUsdt)})`,
+          ],
+          recordId: updated.id,
+          subscriptionId: updated.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          suscripcionId: output.subscriptionId ?? null,
+        },
+      }),
+    }),
+
+    editarSuscripcion: tool({
+      description:
+        "Modifica la cuenta/perfil o corrige la fecha de vencimiento de una suscripción existente SIN registrar un pago ni venta.",
+      inputSchema: z.object({
+        suscripcionId: z.string().optional(),
+        clienteNombre: z.string().optional(),
+        servicioNombre: z.string().optional(),
+        nuevaCuentaId: z.string().optional(),
+        nuevoCorreoCuenta: z.string().optional(),
+        nuevaPantallaId: z.string().optional(),
+        nuevoNombrePerfil: z.string().optional(),
+        nuevaFechaVencimiento: z
+          .string()
+          .optional()
+          .describe("Nueva fecha AAAA-MM-DD (corrige fecha sin registrar venta)."),
+      }),
+      execute: async ({
+        suscripcionId,
+        clienteNombre,
+        servicioNombre,
+        nuevaCuentaId,
+        nuevoCorreoCuenta,
+        nuevaPantallaId,
+        nuevoNombrePerfil,
+        nuevaFechaVencimiento,
+      }): Promise<AgentActionResult> => {
+        const resolved = await resolveSubscription(userId, {
+          subscriptionId: suscripcionId,
+          clientName: clienteNombre,
+          serviceName: servicioNombre,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo editar la suscripción",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        const sub = resolved.record;
+        const data: Record<string, unknown> = {};
+        const details: string[] = [];
+
+        if (nuevaCuentaId || nuevoCorreoCuenta || nuevaPantallaId || nuevoNombrePerfil) {
+          const targetAccountRes =
+            nuevaCuentaId || nuevoCorreoCuenta
+              ? await resolveActiveAccount(userId, {
+                  activeAccountId: nuevaCuentaId,
+                  accountEmail: nuevoCorreoCuenta,
+                })
+              : await resolveActiveAccount(userId, {
+                  activeAccountId: sub.activeAccountId,
+                });
+
+          if (!targetAccountRes.ok) {
+            return {
+              ok: false,
+              action: "No se pudo editar la suscripción",
+              summary: targetAccountRes.error,
+              candidates: targetAccountRes.candidates,
+            };
+          }
+
+          const targetAccount = targetAccountRes.record;
+          const targetScreen = nuevaPantallaId
+            ? targetAccount.screens.find((s) => s.id === nuevaPantallaId)
+            : nuevoNombrePerfil
+              ? targetAccount.screens.find(
+                  (s) =>
+                    s.profileName.toLowerCase() ===
+                    nuevoNombrePerfil.trim().toLowerCase(),
+                )
+              : targetAccount.screens[0];
+
+          if (!targetScreen) {
+            return {
+              ok: false,
+              action: "No se pudo editar la suscripción",
+              summary: "No se encontró el perfil indicado en la cuenta destino.",
+            };
+          }
+
+          data.activeAccountId = targetAccount.id;
+          data.screenId = targetScreen.id;
+          if (targetAccount.serviceId) {
+            data.serviceId = targetAccount.serviceId;
+          }
+          details.push(
+            `Asignación: ${targetAccount.email} · ${targetScreen.profileName}`,
+          );
+        }
+
+        if (nuevaFechaVencimiento) {
+          const parsedDate = parseIsoDay(nuevaFechaVencimiento);
+          if (!parsedDate) {
+            return {
+              ok: false,
+              action: "No se pudo editar la suscripción",
+              summary: "nuevaFechaVencimiento debe tener formato AAAA-MM-DD.",
+            };
+          }
+          data.expirationDate = parsedDate;
+          data.status = parsedDate < startOfDay(new Date()) ? "EXPIRED" : "ACTIVE";
+          details.push(
+            `Vencimiento corregido: ${formatDate(parsedDate.toISOString())}`,
+          );
+        }
+
+        if (Object.keys(data).length === 0) {
+          return {
+            ok: false,
+            action: "Sin cambios",
+            summary: "Indica qué campo deseas cambiar (cuenta, perfil o fecha de vencimiento).",
+          };
+        }
+
+        await prisma.subscription.update({
+          where: { id: sub.id },
+          data,
+        });
+
+        return {
+          ok: true,
+          action: "Suscripción actualizada",
+          summary: `Se actualizó la suscripción de ${sub.service.serviceName} de ${sub.client.clientName}.`,
+          details,
+          recordId: sub.id,
+          subscriptionId: sub.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          suscripcionId: output.subscriptionId ?? null,
+        },
+      }),
+    }),
+
+    marcarRecordatorioSuscripcion: tool({
+      description:
+        "Marca o desmarca una suscripción como 'Recordatorio enviado' en la cola Por cobrar.",
+      inputSchema: z.object({
+        suscripcionId: z.string().optional(),
+        clienteNombre: z.string().optional(),
+        servicioNombre: z.string().optional(),
+        recordado: z
+          .boolean()
+          .default(true)
+          .describe("true para marcar como recordado, false para quitar la marca."),
+      }),
+      execute: async ({
+        suscripcionId,
+        clienteNombre,
+        servicioNombre,
+        recordado,
+      }): Promise<AgentActionResult> => {
+        const resolved = await resolveSubscription(userId, {
+          subscriptionId: suscripcionId,
+          clientName: clienteNombre,
+          serviceName: servicioNombre,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo actualizar el recordatorio",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        await prisma.subscription.update({
+          where: { id: resolved.record.id },
+          data: { reminderSentAt: recordado ? new Date() : null },
+        });
+
+        return {
+          ok: true,
+          action: recordado ? "Recordatorio marcado" : "Recordatorio desmarcado",
+          summary: `${resolved.record.client.clientName} (${resolved.record.service.serviceName}) ${
+            recordado
+              ? "fue marcado como recordatorio enviado."
+              : "volvió a quedar pendiente de recordar."
+          }`,
+          recordId: resolved.record.id,
+          subscriptionId: resolved.record.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+        },
+      }),
+    }),
+
+    eliminarSuscripcion: tool({
+      description:
+        "Elimina permanentemente una suscripción (las ventas históricas se conservan). Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        suscripcionId: z.string().optional(),
+        clienteNombre: z.string().optional(),
+        servicioNombre: z.string().optional(),
+      }),
+      execute: async ({
+        suscripcionId,
+        clienteNombre,
+        servicioNombre,
+      }): Promise<AgentActionResult> => {
+        const resolved = await resolveSubscription(userId, {
+          subscriptionId: suscripcionId,
+          clientName: clienteNombre,
+          serviceName: servicioNombre,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo eliminar la suscripción",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        await prisma.subscription.delete({ where: { id: resolved.record.id } });
+        return {
+          ok: true,
+          action: "Suscripción eliminada",
+          summary: `Se eliminó la suscripción de ${resolved.record.service.serviceName} de ${resolved.record.client.clientName}.`,
+          recordId: resolved.record.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+        },
+      }),
+    }),
   };
 }
 
@@ -1162,6 +1605,42 @@ export function createAssistantToolApprovals(
       return {
         type: "user-approval",
         reason: `Eliminar el servicio "${resolved.record.serviceName}" (${activeAccounts} cuenta(s) vinculada(s) quedarán sin servicio y ${subscriptions} suscripción(es) asociada(s) se eliminarán en cascada).`,
+      };
+    },
+
+    crearSuscripcion: async (input) => {
+      const plan = await planCreateSubscription(userId, input);
+      if (!plan.ok) {
+        return { type: "denied", reason: plan.error };
+      }
+      return { type: "user-approval", reason: plan.previewText };
+    },
+
+    renovarSuscripcion: async (input) => {
+      const plan = await planRenewSubscription(userId, input);
+      if (!plan.ok) {
+        return { type: "denied", reason: plan.error };
+      }
+      return { type: "user-approval", reason: plan.previewText };
+    },
+
+    eliminarSuscripcion: async ({
+      suscripcionId,
+      clienteNombre,
+      servicioNombre,
+    }) => {
+      const resolved = await resolveSubscription(userId, {
+        subscriptionId: suscripcionId,
+        clientName: clienteNombre,
+        serviceName: servicioNombre,
+      });
+      if (!resolved.ok) {
+        return { type: "denied", reason: resolved.error };
+      }
+      const sub = resolved.record;
+      return {
+        type: "user-approval",
+        reason: `Eliminar la suscripción de ${sub.service.serviceName} de ${sub.client.clientName} (${sub.activeAccount.email} · ${sub.screen.profileName}). Las ventas ya registradas en Finanzas se conservarán.`,
       };
     },
   };
