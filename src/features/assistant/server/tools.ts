@@ -28,6 +28,12 @@ import {
   planCreateSubscription,
   planRenewSubscription,
 } from "@/features/assistant/server/subscriptions-agent";
+import {
+  executeRenewAccount,
+  generateRandomPin,
+  planRecordCost,
+  planRenewAccount,
+} from "@/features/assistant/server/finances-and-accounts-agent";
 import { formatDate } from "@/shared/lib/date";
 
 export type AgentActionResult = {
@@ -1565,6 +1571,522 @@ export function createAssistantTools(userId: string) {
         },
       }),
     }),
+
+    // =========================================================================
+    // FASE 3: FINANZAS (VENTAS Y COSTOS), CUENTAS EXISTENTES Y PANTALLAS
+    // =========================================================================
+
+    listarVentas: tool({
+      description:
+        "Lista las ventas registradas (nuevas suscripciones y renovaciones) en un rango de fechas, filtrables por cliente o servicio.",
+      inputSchema: z.object({
+        cliente: z.string().optional().describe("Nombre del cliente, búsqueda parcial."),
+        servicio: z.string().optional().describe("Nombre del servicio, búsqueda parcial."),
+        incluirAnuladas: z.boolean().optional().describe("Por defecto false (solo vigentes)."),
+        ...dateRangeInput,
+        limite: limitInput(200),
+      }),
+      execute: async ({
+        cliente,
+        servicio,
+        incluirAnuladas,
+        desde,
+        hasta,
+        limite,
+      }) => {
+        const { from, to, toExclusive } = dayRange(
+          desde ?? `${currentMonth()}-01`,
+          hasta ?? dayOf(new Date()),
+        );
+        const where = {
+          userId,
+          ...(!incluirAnuladas && { voidedAt: null }),
+          ...(cliente && { clientName: contains(cliente) }),
+          ...(servicio && { serviceName: contains(servicio) }),
+          soldAt: {
+            gte: dayStart(toDay(from)!),
+            lt: dayStart(toDay(toExclusive)!),
+          },
+        };
+
+        const [sales, aggregate] = await Promise.all([
+          prisma.sale.findMany({
+            where,
+            select: {
+              id: true,
+              clientName: true,
+              serviceName: true,
+              kind: true,
+              grossBs: true,
+              grossUsdt: true,
+              rate: true,
+              soldAt: true,
+              voidedAt: true,
+            },
+            orderBy: { soldAt: "desc" },
+            take: limite ?? 50,
+          }),
+          prisma.sale.aggregate({
+            where: { ...where, voidedAt: null },
+            _sum: { grossBs: true, grossUsdt: true },
+            _count: { _all: true },
+          }),
+        ]);
+
+        return {
+          desde: toDay(from)!,
+          hasta: toDay(to)!,
+          total: aggregate._count._all,
+          totalBs: (aggregate._sum.grossBs ?? 0) / 100,
+          totalUsdt: (aggregate._sum.grossUsdt ?? 0) / 100,
+          rows: sales.map((sale) => ({
+            id: sale.id,
+            clientName: sale.clientName,
+            serviceName: sale.serviceName,
+            kind: sale.kind,
+            grossBs: sale.grossBs / 100,
+            grossUsdt: sale.grossUsdt / 100,
+            rate: Number(sale.rate),
+            soldAt: sale.soldAt.toISOString(),
+            voidedAt: sale.voidedAt?.toISOString() ?? null,
+          })),
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          desde: output.desde,
+          hasta: output.hasta,
+          totalVigentes: output.total,
+          totalBs: output.totalBs,
+          totalUsdt: output.totalUsdt,
+          filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
+            id: row.id,
+            fecha: row.soldAt.slice(0, 10),
+            cliente: row.clientName,
+            servicio: row.serviceName,
+            tipo: row.kind === "RENEWAL" ? "Renovación" : "Nueva",
+            montoBs: row.grossBs,
+            montoUsdt: row.grossUsdt,
+            anulada: Boolean(row.voidedAt),
+          })),
+        },
+      }),
+    }),
+
+    registrarCosto: tool({
+      description:
+        "Registra un nuevo costo o gasto operativo en Finanzas (en Bs o USDT, convertido a tasa Binance o manual). Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        monto: z.number().positive().describe("Monto pagado (ej. 8.5)."),
+        moneda: z.enum(["BS", "USDT"]).describe("Moneda original del pago."),
+        concepto: z
+          .string()
+          .trim()
+          .optional()
+          .describe("Descripción breve (ej. 'Compra cuenta Netflix', 'Renovación proveedor')."),
+        servicioNombre: z.string().optional().describe("Servicio asociado (opcional)."),
+        cuentaId: z.string().optional().describe("ID de cuenta asociada (opcional)."),
+        correoCuenta: z.string().optional().describe("Correo de cuenta asociada (opcional)."),
+        tasaUsdt: z.number().positive().optional().describe("Tasa manual Bs/USDT (opcional)."),
+      }),
+      execute: async (input): Promise<AgentActionResult> => {
+        const plan = await planRecordCost(userId, input);
+        if (!plan.ok) {
+          return {
+            ok: false,
+            action: "No se pudo registrar el costo",
+            summary: plan.error,
+            candidates: plan.candidates,
+          };
+        }
+
+        const created = await prisma.cost.create({
+          data: plan.costPayload,
+          select: { id: true, note: true, amountBs: true, amountUsdt: true },
+        });
+
+        return {
+          ok: true,
+          action: "Costo registrado",
+          summary: `Se registró el costo "${created.note ?? "Costo"}" por ${formatBsCents(created.amountBs)} (${formatUsdtCents(created.amountUsdt)}).`,
+          recordId: created.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          costoId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    anularVenta: tool({
+      description:
+        "Anula lógicamente una venta registrada en Finanzas (marca voidedAt sin borrar el historial). Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        ventaId: z.string().min(1).describe("ID interno de la venta (obtenido con listarVentas)."),
+      }),
+      execute: async ({ ventaId }): Promise<AgentActionResult> => {
+        const sale = await prisma.sale.findFirst({
+          where: { id: ventaId, userId },
+          select: {
+            id: true,
+            clientName: true,
+            serviceName: true,
+            grossBs: true,
+            voidedAt: true,
+          },
+        });
+        if (!sale) {
+          return {
+            ok: false,
+            action: "Venta no encontrada",
+            summary: "No se encontró esa venta.",
+          };
+        }
+        if (sale.voidedAt) {
+          return {
+            ok: false,
+            action: "Venta ya anulada",
+            summary: "Esa venta ya se encontraba anulada.",
+          };
+        }
+
+        await prisma.sale.update({
+          where: { id: sale.id },
+          data: { voidedAt: new Date() },
+        });
+        return {
+          ok: true,
+          action: "Venta anulada",
+          summary: `Se anuló la venta de ${sale.serviceName} para ${sale.clientName} (${formatBsCents(sale.grossBs)}).`,
+          recordId: sale.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: { ok: output.ok, resumen: output.summary },
+      }),
+    }),
+
+    anularCosto: tool({
+      description:
+        "Anula lógicamente un costo registrado en Finanzas (marca voidedAt sin borrar el historial). Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        costoId: z.string().min(1).describe("ID interno del costo (obtenido con listarCostos)."),
+      }),
+      execute: async ({ costoId }): Promise<AgentActionResult> => {
+        const cost = await prisma.cost.findFirst({
+          where: { id: costoId, userId },
+          select: {
+            id: true,
+            note: true,
+            serviceName: true,
+            amountBs: true,
+            voidedAt: true,
+          },
+        });
+        if (!cost) {
+          return {
+            ok: false,
+            action: "Costo no encontrado",
+            summary: "No se encontró ese costo.",
+          };
+        }
+        if (cost.voidedAt) {
+          return {
+            ok: false,
+            action: "Costo ya anulado",
+            summary: "Ese costo ya se encontraba anulado.",
+          };
+        }
+
+        await prisma.cost.update({
+          where: { id: cost.id },
+          data: { voidedAt: new Date() },
+        });
+        return {
+          ok: true,
+          action: "Costo anulado",
+          summary: `Se anuló el costo "${cost.note ?? "Costo"}" (${formatBsCents(cost.amountBs)}).`,
+          recordId: cost.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: { ok: output.ok, resumen: output.summary },
+      }),
+    }),
+
+    renovarCuenta: tool({
+      description:
+        "Extiende la fecha de vencimiento de una cuenta matriz existente (sin tocar su contraseña) y opcionalmente registra el costo de renovación en Finanzas. Si registra costo requiere confirmación del usuario.",
+      inputSchema: z.object({
+        cuentaId: z.string().optional(),
+        correoCuenta: z.string().optional(),
+        servicioNombre: z.string().optional(),
+        dias: z.number().int().min(1).max(365).optional(),
+        meses: z.number().int().min(1).max(12).optional(),
+        fechaVencimiento: z.string().optional().describe("Fecha exacta AAAA-MM-DD."),
+        registrarCosto: z
+          .boolean()
+          .optional()
+          .describe("true para registrar también el costo de la renovación."),
+        montoCosto: z.number().positive().optional(),
+        monedaCosto: z.enum(["BS", "USDT"]).optional(),
+        tasaUsdt: z.number().positive().optional(),
+      }),
+      execute: async (input): Promise<AgentActionResult> => {
+        const plan = await planRenewAccount(userId, input);
+        if (!plan.ok) {
+          return {
+            ok: false,
+            action: "No se pudo renovar la cuenta",
+            summary: plan.error,
+            candidates: plan.candidates,
+          };
+        }
+
+        const updated = await executeRenewAccount(plan);
+        return {
+          ok: true,
+          action: "Cuenta renovada",
+          summary: `Se extendió el vencimiento de la cuenta de ${plan.account.service?.serviceName ?? "streaming"} hasta el ${formatDate(updated.expirationDate.toISOString())}.`,
+          details: [
+            `Cuenta: ${updated.email}`,
+            ...(plan.costPayload
+              ? [
+                  `Costo registrado: ${formatBsCents(plan.costPayload.amountBs)} (${formatUsdtCents(plan.costPayload.amountUsdt)})`,
+                ]
+              : []),
+          ],
+          recordId: updated.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          cuentaId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    crearPantalla: tool({
+      description:
+        "Crea una nueva pantalla/perfil en una cuenta activa existente (máximo 5 por cuenta). Si no se indica PIN, se genera uno aleatorio de 4 dígitos.",
+      inputSchema: z.object({
+        cuentaId: z.string().optional(),
+        correoCuenta: z.string().optional(),
+        nombrePerfil: z.string().trim().min(1).describe("Nombre del perfil (ej. 'Perfil 5', 'Kids')."),
+        pin: z
+          .string()
+          .regex(/^\d{4}$/, "El PIN debe tener exactamente 4 dígitos")
+          .optional()
+          .describe("PIN opcional de 4 dígitos; si se omite se genera uno automáticamente."),
+      }),
+      execute: async ({
+        cuentaId,
+        correoCuenta,
+        nombrePerfil,
+        pin,
+      }): Promise<AgentActionResult> => {
+        const accRes = await resolveActiveAccount(userId, {
+          activeAccountId: cuentaId,
+          accountEmail: correoCuenta,
+        });
+        if (!accRes.ok) {
+          return {
+            ok: false,
+            action: "No se pudo crear el perfil",
+            summary: accRes.error,
+            candidates: accRes.candidates,
+          };
+        }
+        if (accRes.record.screens.length >= 5) {
+          return {
+            ok: false,
+            action: "Límite alcanzado",
+            summary: "Esta cuenta ya tiene el máximo de 5 pantallas.",
+          };
+        }
+
+        const pinNumber = pin ? Number(pin) : generateRandomPin();
+        const created = await prisma.screen.create({
+          data: {
+            profileName: nombrePerfil.trim(),
+            profilePIN: pinNumber,
+            activeAccountId: accRes.record.id,
+          },
+          select: { id: true, profileName: true },
+        });
+
+        return {
+          ok: true,
+          action: "Perfil creado",
+          summary: `Se creó el perfil "${created.profileName}" en la cuenta de ${accRes.record.service?.serviceName ?? "streaming"}.`,
+          details: [
+            `Cuenta: ${accRes.record.email}`,
+            pin ? "PIN personalizado guardado." : "Se generó un PIN de 4 dígitos automáticamente (visible en Correos Activos).",
+          ],
+          recordId: created.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          pantallaId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    editarPantalla: tool({
+      description:
+        "Renombra un perfil/pantalla existente y/o actualiza su PIN de 4 dígitos.",
+      inputSchema: z.object({
+        pantallaId: z.string().optional(),
+        cuentaId: z.string().optional(),
+        correoCuenta: z.string().optional(),
+        nombreActual: z.string().optional(),
+        nuevoNombre: z.string().trim().min(1).optional(),
+        nuevoPin: z
+          .string()
+          .regex(/^\d{4}$/, "El PIN debe tener exactamente 4 dígitos")
+          .optional(),
+      }),
+      execute: async ({
+        pantallaId,
+        cuentaId,
+        correoCuenta,
+        nombreActual,
+        nuevoNombre,
+        nuevoPin,
+      }): Promise<AgentActionResult> => {
+        if (!nuevoNombre && !nuevoPin) {
+          return {
+            ok: false,
+            action: "Sin cambios",
+            summary: "Indica un nuevo nombre o un nuevo PIN de 4 dígitos.",
+          };
+        }
+
+        let targetId = pantallaId?.trim();
+        let targetName = nombreActual?.trim() ?? "";
+
+        if (targetId) {
+          const found = await prisma.screen.findFirst({
+            where: { id: targetId, activeAccount: { userId } },
+            select: { id: true, profileName: true },
+          });
+          if (!found) {
+            return {
+              ok: false,
+              action: "Perfil no encontrado",
+              summary: "No se encontró el perfil especificado.",
+            };
+          }
+          targetName = found.profileName;
+        } else {
+          const accRes = await resolveActiveAccount(userId, {
+            activeAccountId: cuentaId,
+            accountEmail: correoCuenta,
+          });
+          if (!accRes.ok) {
+            return {
+              ok: false,
+              action: "No se pudo editar el perfil",
+              summary: accRes.error,
+              candidates: accRes.candidates,
+            };
+          }
+          const found = accRes.record.screens.find(
+            (s) =>
+              nombreActual &&
+              s.profileName.toLowerCase() === nombreActual.trim().toLowerCase(),
+          );
+          if (!found) {
+            return {
+              ok: false,
+              action: "Perfil no encontrado",
+              summary: "No encontré ese perfil en la cuenta indicada.",
+            };
+          }
+          targetId = found.id;
+          targetName = found.profileName;
+        }
+
+        const updated = await prisma.screen.update({
+          where: { id: targetId },
+          data: {
+            ...(nuevoNombre && { profileName: nuevoNombre.trim() }),
+            ...(nuevoPin && { profilePIN: Number(nuevoPin) }),
+          },
+          select: { id: true, profileName: true },
+        });
+
+        return {
+          ok: true,
+          action: "Perfil actualizado",
+          summary: `Se actualizó el perfil "${targetName}" → "${updated.profileName}".`,
+          recordId: updated.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          pantallaId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    eliminarPantalla: tool({
+      description:
+        "Elimina un perfil/pantalla de una cuenta activa. Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        pantallaId: z.string().min(1).describe("ID interno de la pantalla (obtenido con listarCuentas)."),
+      }),
+      execute: async ({ pantallaId }): Promise<AgentActionResult> => {
+        const screen = await prisma.screen.findFirst({
+          where: { id: pantallaId, activeAccount: { userId } },
+          select: {
+            id: true,
+            profileName: true,
+            _count: { select: { subscriptions: true } },
+          },
+        });
+        if (!screen) {
+          return {
+            ok: false,
+            action: "Perfil no encontrado",
+            summary: "No se encontró el perfil especificado.",
+          };
+        }
+
+        await prisma.screen.delete({ where: { id: screen.id } });
+        return {
+          ok: true,
+          action: "Perfil eliminado",
+          summary: `Se eliminó el perfil "${screen.profileName}" (${screen._count.subscriptions} suscripción(es) asociada(s)).`,
+          recordId: screen.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: { ok: output.ok, resumen: output.summary },
+      }),
+    }),
   };
 }
 
@@ -1641,6 +2163,96 @@ export function createAssistantToolApprovals(
       return {
         type: "user-approval",
         reason: `Eliminar la suscripción de ${sub.service.serviceName} de ${sub.client.clientName} (${sub.activeAccount.email} · ${sub.screen.profileName}). Las ventas ya registradas en Finanzas se conservarán.`,
+      };
+    },
+
+    registrarCosto: async (input) => {
+      const plan = await planRecordCost(userId, input);
+      if (!plan.ok) {
+        return { type: "denied", reason: plan.error };
+      }
+      return { type: "user-approval", reason: plan.previewText };
+    },
+
+    anularVenta: async ({ ventaId }) => {
+      const sale = await prisma.sale.findFirst({
+        where: { id: ventaId, userId },
+        select: {
+          clientName: true,
+          serviceName: true,
+          grossBs: true,
+          grossUsdt: true,
+          soldAt: true,
+          voidedAt: true,
+        },
+      });
+      if (!sale) {
+        return { type: "denied", reason: "No se encontró esa venta." };
+      }
+      if (sale.voidedAt) {
+        return { type: "denied", reason: "Esa venta ya estaba anulada." };
+      }
+      return {
+        type: "user-approval",
+        reason: `Anular la venta de ${sale.serviceName} para ${sale.clientName} del ${formatDate(sale.soldAt.toISOString())} por ${formatBsCents(sale.grossBs)} (${formatUsdtCents(sale.grossUsdt)}). Se excluirá de las ganancias del mes.`,
+      };
+    },
+
+    anularCosto: async ({ costoId }) => {
+      const cost = await prisma.cost.findFirst({
+        where: { id: costoId, userId },
+        select: {
+          note: true,
+          serviceName: true,
+          amountBs: true,
+          amountUsdt: true,
+          incurredAt: true,
+          voidedAt: true,
+        },
+      });
+      if (!cost) {
+        return { type: "denied", reason: "No se encontró ese costo." };
+      }
+      if (cost.voidedAt) {
+        return { type: "denied", reason: "Ese costo ya estaba anulado." };
+      }
+      return {
+        type: "user-approval",
+        reason: `Anular el costo "${cost.note ?? "Costo"}"${cost.serviceName ? ` (${cost.serviceName})` : ""} del ${formatDate(cost.incurredAt.toISOString())} por ${formatBsCents(cost.amountBs)} (${formatUsdtCents(cost.amountUsdt)}).`,
+      };
+    },
+
+    renovarCuenta: async (input) => {
+      const plan = await planRenewAccount(userId, input);
+      if (!plan.ok) {
+        return { type: "denied", reason: plan.error };
+      }
+      // Require confirmation when recording a financial cost; allow date-only updates directly
+      if (plan.costPayload) {
+        return { type: "user-approval", reason: plan.previewText };
+      }
+      return "not-applicable";
+    },
+
+    eliminarPantalla: async ({ pantallaId }) => {
+      const screen = await prisma.screen.findFirst({
+        where: { id: pantallaId, activeAccount: { userId } },
+        select: {
+          profileName: true,
+          activeAccount: { select: { email: true } },
+          _count: { select: { subscriptions: true } },
+        },
+      });
+      if (!screen) {
+        return { type: "denied", reason: "No se encontró ese perfil." };
+      }
+      return {
+        type: "user-approval",
+        reason: `Eliminar el perfil "${screen.profileName}" de ${screen.activeAccount.email}${
+          screen._count.subscriptions > 0
+            ? ` (también eliminará ${screen._count.subscriptions} suscripción(es) asociada(s)).`
+            : "."
+        }`,
       };
     },
   };

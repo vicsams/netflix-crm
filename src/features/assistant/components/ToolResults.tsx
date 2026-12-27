@@ -386,6 +386,55 @@ function CostsResult({ output }: { output: Output<"listarCostos"> }) {
   );
 }
 
+function SalesListResult({ output }: { output: Output<"listarVentas"> }) {
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <Stat
+          label={`Ventas vigentes (${output.total})`}
+          value={`${formatMoney(output.totalBs)} Bs`}
+        />
+        <Stat
+          label="Equivalente en USDT"
+          value={`${formatMoney(output.totalUsdt)} USDT`}
+        />
+      </div>
+      <ResultFrame
+        title={`Ventas ${shortDate(output.desde)} – ${shortDate(output.hasta)}`}
+        total={output.rows.length}
+        rows={output.rows}
+        header={
+          <>
+            <TableHead>Fecha</TableHead>
+            <TableHead>Cliente / Servicio</TableHead>
+            <TableHead className="text-right">Monto</TableHead>
+          </>
+        }
+        renderRow={(row) => (
+          <TableRow
+            key={row.id}
+            className={row.voidedAt ? "text-muted-foreground line-through opacity-60" : ""}
+          >
+            <TableCell>{shortDate(row.soldAt)}</TableCell>
+            <TableCell className="whitespace-normal">
+              <div className="font-medium">{row.clientName}</div>
+              <div className="text-muted-foreground">
+                {row.serviceName} · {row.kind === "RENEWAL" ? "Renovación" : "Nueva"}
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              <div>{formatMoney(row.grossBs)} Bs</div>
+              <div className="text-muted-foreground">
+                {formatMoney(row.grossUsdt)} USDT
+              </div>
+            </TableCell>
+          </TableRow>
+        )}
+      />
+    </div>
+  );
+}
+
 function ActionReceiptCard({ output }: { output: AgentActionResult }) {
   return (
     <div
@@ -448,6 +497,8 @@ export function ToolResult({
       return <EarningsResult output={output as Output<"resumenGanancias">} />;
     case "listarCostos":
       return <CostsResult output={output as Output<"listarCostos">} />;
+    case "listarVentas":
+      return <SalesListResult output={output as Output<"listarVentas">} />;
     default: {
       if (
         output &&
