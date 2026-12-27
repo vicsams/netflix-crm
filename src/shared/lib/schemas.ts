@@ -55,7 +55,9 @@ export const createActiveAccountSchema = z.object({
     .optional()
     .nullable(),
   costCurrency: accountCostCurrencySchema.optional().nullable(),
-  deductFromBank: z.boolean().optional(),
+  recordCost: z.boolean().optional(),
+  rate: z.number().positive().max(1_000_000_000).optional(),
+  rateSource: z.enum(["BINANCE", "CUSTOM"]).optional(),
 });
 
 export type CreateActiveAccountValues = z.infer<
@@ -78,9 +80,6 @@ export const createClientStatusSchema = z
     amount: z.number().int().optional().nullable(),
     priceSource: z.enum(["BINANCE", "CUSTOM"]),
     customUsdtRate: z.number().optional().nullable(),
-    supplierPrice: z
-      .number()
-      .min(0, "El precio del proveedor no puede ser negativo"),
   })
   .superRefine((data, ctx) => {
     if (data.priceSource === "CUSTOM") {
@@ -127,9 +126,6 @@ export const renewClientStatusSchema = z
     amount: z.number().int().optional().nullable(),
     priceSource: z.enum(["BINANCE", "CUSTOM"]),
     customUsdtRate: z.number().optional().nullable(),
-    supplierPrice: z
-      .number()
-      .min(0, "El precio del proveedor no puede ser negativo"),
   })
   .superRefine((data, ctx) => {
     if (data.priceSource === "CUSTOM") {

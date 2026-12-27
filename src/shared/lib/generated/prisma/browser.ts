@@ -63,16 +63,6 @@ export type Client = Prisma.ClientModel
  */
 export type Subscription = Prisma.SubscriptionModel
 /**
- * Model BankEarnings
- * 
- */
-export type BankEarnings = Prisma.BankEarningsModel
-/**
- * Model BankWithdrawal
- * 
- */
-export type BankWithdrawal = Prisma.BankWithdrawalModel
-/**
  * Model Chat
  * 
  */
@@ -87,3 +77,8 @@ export type ChatMessage = Prisma.ChatMessageModel
  * 
  */
 export type Sale = Prisma.SaleModel
+/**
+ * Model Cost
+ * 
+ */
+export type Cost = Prisma.CostModel

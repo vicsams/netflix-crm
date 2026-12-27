@@ -9,10 +9,10 @@ import { refreshAfterChange } from "@/shared/lib/refresh";
 import useOnOpen from "@/shared/hooks/useOnOpen";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
+import { formatMoney } from "@/shared/lib/money";
+import { useBinancePrice } from "@/shared/context/BinancePriceContext";
 import { updateActiveAccount } from "@/features/streaming-services/services/active-accounts/activeAccount";
 import { fetchServices } from "@/features/streaming-services/services/service-management/services";
-import { fetchBankEarnings } from "@/features/bank-funds/services/bankEarnings";
-import { formatMoney } from "@/shared/lib/money";
 import {
   createActiveAccountSchema,
   CreateActiveAccountValues,
@@ -45,9 +45,6 @@ import {
 import { Spinner } from "@/shared/components/ui/spinner";
 import { z } from "zod";
 
-// The date input works in "YYYY-MM-DD"; read and write it in local time.
-// toISOString() gives the UTC day, and the server reads a bare "YYYY-MM-DD" as
-// UTC midnight, which in UTC- timezones is the previous day
 function toDateInputValue(value: Date | string) {
   return format(new Date(value), "yyyy-MM-dd");
 }
@@ -60,7 +57,9 @@ export default function UpdateActiveAccountDialog({
   const idPrefix = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [includeCost, setIncludeCost] = useState(
-    () => typeof activeAccount.costAmount === "number" && activeAccount.costAmount > 0,
+    () =>
+      typeof activeAccount.costAmount === "number" &&
+      activeAccount.costAmount > 0,
   );
   const [costAmount, setCostAmount] = useState<number | "">(() =>
     typeof activeAccount.costAmount === "number" && activeAccount.costAmount > 0
@@ -70,12 +69,15 @@ export default function UpdateActiveAccountDialog({
   const [costCurrency, setCostCurrency] = useState<AccountCostCurrency>(
     () => activeAccount.costCurrency ?? "USDT",
   );
-  const [deductFromBank, setDeductFromBank] = useState(false);
+  const [recordCost, setRecordCost] = useState(false);
+  const [rateSource, setRateSource] = useState<"BINANCE" | "CUSTOM">("BINANCE");
+  const [customRate, setCustomRate] = useState<number | "">("");
   const [costError, setCostError] = useState<string | null>(null);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
   const setOpen = isControlled ? setControlledOpen : setUncontrolledOpen;
   const queryClient = useQueryClient();
+  const { price: binancePrice, isError: binanceFailed } = useBinancePrice();
 
   const currentValues = () => ({
     email: activeAccount.email,
@@ -96,8 +98,6 @@ export default function UpdateActiveAccountDialog({
     defaultValues: currentValues(),
   });
 
-  // Load the account's current values each time it opens: a cancelled edit
-  // doesn't come back, and a previous save is reflected
   useOnOpen(open, () => {
     reset(currentValues());
     const hasExistingCost =
@@ -106,7 +106,9 @@ export default function UpdateActiveAccountDialog({
     setIncludeCost(hasExistingCost);
     setCostAmount(hasExistingCost ? activeAccount.costAmount! / 100 : "");
     setCostCurrency(activeAccount.costCurrency ?? "USDT");
-    setDeductFromBank(false);
+    setRecordCost(false);
+    setRateSource(binanceFailed ? "CUSTOM" : "BINANCE");
+    setCustomRate("");
     setCostError(null);
   });
 
@@ -120,24 +122,25 @@ export default function UpdateActiveAccountDialog({
     queryFn: fetchServices,
   });
 
-  const bankQuery = useQuery({
-    queryKey: ["bankEarnings"],
-    queryFn: fetchBankEarnings,
-    enabled: open && includeCost,
-  });
+  const effectiveRate =
+    rateSource === "CUSTOM"
+      ? typeof customRate === "number" && customRate > 0
+        ? customRate
+        : null
+      : binancePrice;
 
-  const availableBalance = bankQuery.data
-    ? (costCurrency === "BS"
-        ? bankQuery.data.total
-        : bankQuery.data.totalUsdt) / 100
-    : null;
+  const waitingForRate = includeCost && recordCost && !effectiveRate;
 
-  const exceedsBalance =
+  const equivalentPreview =
     includeCost &&
-    deductFromBank &&
+    recordCost &&
     typeof costAmount === "number" &&
-    availableBalance !== null &&
-    Math.round(costAmount * 100) > Math.round(availableBalance * 100);
+    costAmount > 0 &&
+    effectiveRate
+      ? costCurrency === "USDT"
+        ? `${formatMoney(costAmount * effectiveRate)} Bs`
+        : `${formatMoney(costAmount / effectiveRate)} USDT`
+      : null;
 
   const mutation = useMutation({
     mutationFn: async (data: Partial<CreateActiveAccountValues>) => {
@@ -145,12 +148,12 @@ export default function UpdateActiveAccountDialog({
     },
     onSuccess: () => {
       toast.success(
-        deductFromBank
-          ? "Cuenta actualizada y costo descontado del saldo"
+        recordCost
+          ? "Cuenta actualizada y costo registrado en el mes"
           : "Cuenta actualizada",
       );
-      if (deductFromBank) {
-        refreshAfterChange(queryClient, "account", "bank");
+      if (recordCost) {
+        refreshAfterChange(queryClient, "account", "cost");
       } else {
         refreshAfterChange(queryClient, "account");
       }
@@ -176,16 +179,12 @@ export default function UpdateActiveAccountDialog({
       );
       return;
     }
-    if (exceedsBalance) {
-      setCostError(
-        `El costo supera tu saldo disponible en ${costCurrency === "BS" ? "Bs" : "USDT"}.`,
-      );
+    if (includeCost && recordCost && !effectiveRate) {
+      setCostError("Ingresa una tasa de cambio válida para registrar el costo");
       return;
     }
     setCostError(null);
 
-    // Only send the date when it was changed, as a full local-midnight
-    // timestamp, so editing other fields never moves it
     const dateChanged =
       expirationDate !== toDateInputValue(activeAccount.expirationDate);
 
@@ -202,12 +201,17 @@ export default function UpdateActiveAccountDialog({
         ? {
             costAmount,
             costCurrency,
-            deductFromBank,
+            recordCost,
+            ...(recordCost &&
+              effectiveRate && {
+                rate: effectiveRate,
+                rateSource,
+              }),
           }
         : {
             costAmount: null,
             costCurrency: null,
-            deductFromBank: false,
+            recordCost: false,
           }),
     });
   };
@@ -324,13 +328,13 @@ export default function UpdateActiveAccountDialog({
                   setIncludeCost(e.target.checked);
                   if (!e.target.checked) {
                     setCostAmount("");
-                    setDeductFromBank(false);
+                    setRecordCost(false);
                     setCostError(null);
                   }
                 }}
                 className="h-4 w-4 rounded"
               />
-              <span>Registrar costo de la cuenta (opcional)</span>
+              <span>Costo referencial de la cuenta (opcional)</span>
             </label>
 
             {includeCost && (
@@ -344,7 +348,6 @@ export default function UpdateActiveAccountDialog({
                       step="0.01"
                       min="0"
                       inputMode="decimal"
-                      aria-invalid={exceedsBalance}
                       value={costAmount}
                       onChange={(e) =>
                         setCostAmount(
@@ -379,27 +382,79 @@ export default function UpdateActiveAccountDialog({
                 </div>
 
                 <label
-                  htmlFor={`${idPrefix}-deduct-bank`}
+                  htmlFor={`${idPrefix}-record-cost`}
                   className="flex cursor-pointer items-start gap-2 text-xs"
                 >
                   <input
-                    id={`${idPrefix}-deduct-bank`}
+                    id={`${idPrefix}-record-cost`}
                     type="checkbox"
-                    checked={deductFromBank}
-                    onChange={(e) => setDeductFromBank(e.target.checked)}
+                    checked={recordCost}
+                    onChange={(e) => setRecordCost(e.target.checked)}
                     className="mt-0.5 h-4 w-4 shrink-0 rounded"
                   />
                   <span className="text-muted-foreground">
-                    Descontar este costo del saldo ahora (ej. al renovar la
-                    cuenta){" "}
-                    {availableBalance !== null && (
-                      <strong className="text-foreground">
-                        · Disponible: {formatMoney(availableBalance)}{" "}
-                        {costCurrency === "BS" ? "Bs" : "USDT"}
-                      </strong>
-                    )}
+                    Registrar como nuevo costo de este mes (ej. al renovar la
+                    cuenta)
                   </span>
                 </label>
+
+                {recordCost && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <Label htmlFor={`${idPrefix}-rate-source`}>
+                        Modo de tasa
+                      </Label>
+                      <Select
+                        value={rateSource}
+                        onValueChange={(val) =>
+                          setRateSource(val as "BINANCE" | "CUSTOM")
+                        }
+                      >
+                        <SelectTrigger
+                          id={`${idPrefix}-rate-source`}
+                          className="w-full"
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="BINANCE">Usar Binance</SelectItem>
+                          <SelectItem value="CUSTOM">Tasa manual</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {rateSource === "CUSTOM" && (
+                      <div>
+                        <Label htmlFor={`${idPrefix}-custom-rate`}>
+                          Tasa (Bs/USDT)
+                        </Label>
+                        <Input
+                          id={`${idPrefix}-custom-rate`}
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          inputMode="decimal"
+                          value={customRate}
+                          onChange={(e) =>
+                            setCustomRate(
+                              e.target.value ? parseFloat(e.target.value) : "",
+                            )
+                          }
+                          placeholder="Ej: 400.00"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {equivalentPreview && (
+                  <p className="text-muted-foreground text-xs">
+                    Se registrará un costo equivalente a{" "}
+                    <strong className="text-foreground">
+                      {equivalentPreview}
+                    </strong>{" "}
+                    (tasa {formatMoney(effectiveRate!)} Bs/USDT)
+                  </p>
+                )}
 
                 {costError && (
                   <p role="alert" className="text-destructive text-xs">
@@ -418,7 +473,10 @@ export default function UpdateActiveAccountDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={mutation.isPending}>
+            <Button
+              type="submit"
+              disabled={mutation.isPending || waitingForRate}
+            >
               {mutation.isPending ? (
                 <>
                   <Spinner />

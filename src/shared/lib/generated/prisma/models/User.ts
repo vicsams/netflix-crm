@@ -204,10 +204,9 @@ export type UserWhereInput = {
   activeAccounts?: Prisma.ActiveAccountListRelationFilter
   clients?: Prisma.ClientListRelationFilter
   subscriptions?: Prisma.SubscriptionListRelationFilter
-  bankEarnings?: Prisma.XOR<Prisma.BankEarningsNullableScalarRelationFilter, Prisma.BankEarningsWhereInput> | null
-  withdrawals?: Prisma.BankWithdrawalListRelationFilter
   chats?: Prisma.ChatListRelationFilter
   sales?: Prisma.SaleListRelationFilter
+  costs?: Prisma.CostListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -224,10 +223,9 @@ export type UserOrderByWithRelationInput = {
   activeAccounts?: Prisma.ActiveAccountOrderByRelationAggregateInput
   clients?: Prisma.ClientOrderByRelationAggregateInput
   subscriptions?: Prisma.SubscriptionOrderByRelationAggregateInput
-  bankEarnings?: Prisma.BankEarningsOrderByWithRelationInput
-  withdrawals?: Prisma.BankWithdrawalOrderByRelationAggregateInput
   chats?: Prisma.ChatOrderByRelationAggregateInput
   sales?: Prisma.SaleOrderByRelationAggregateInput
+  costs?: Prisma.CostOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -247,10 +245,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   activeAccounts?: Prisma.ActiveAccountListRelationFilter
   clients?: Prisma.ClientListRelationFilter
   subscriptions?: Prisma.SubscriptionListRelationFilter
-  bankEarnings?: Prisma.XOR<Prisma.BankEarningsNullableScalarRelationFilter, Prisma.BankEarningsWhereInput> | null
-  withdrawals?: Prisma.BankWithdrawalListRelationFilter
   chats?: Prisma.ChatListRelationFilter
   sales?: Prisma.SaleListRelationFilter
+  costs?: Prisma.CostListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -293,10 +290,9 @@ export type UserCreateInput = {
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -313,10 +309,9 @@ export type UserUncheckedCreateInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -333,10 +328,9 @@ export type UserUpdateInput = {
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -353,10 +347,9 @@ export type UserUncheckedUpdateInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -524,34 +517,6 @@ export type UserUpdateOneRequiredWithoutSubscriptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSubscriptionsInput, Prisma.UserUpdateWithoutSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutSubscriptionsInput>
 }
 
-export type UserCreateNestedOneWithoutBankEarningsInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutBankEarningsInput, Prisma.UserUncheckedCreateWithoutBankEarningsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutBankEarningsInput
-  connect?: Prisma.UserWhereUniqueInput
-}
-
-export type UserUpdateOneRequiredWithoutBankEarningsNestedInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutBankEarningsInput, Prisma.UserUncheckedCreateWithoutBankEarningsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutBankEarningsInput
-  upsert?: Prisma.UserUpsertWithoutBankEarningsInput
-  connect?: Prisma.UserWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutBankEarningsInput, Prisma.UserUpdateWithoutBankEarningsInput>, Prisma.UserUncheckedUpdateWithoutBankEarningsInput>
-}
-
-export type UserCreateNestedOneWithoutWithdrawalsInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutWithdrawalsInput, Prisma.UserUncheckedCreateWithoutWithdrawalsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWithdrawalsInput
-  connect?: Prisma.UserWhereUniqueInput
-}
-
-export type UserUpdateOneRequiredWithoutWithdrawalsNestedInput = {
-  create?: Prisma.XOR<Prisma.UserCreateWithoutWithdrawalsInput, Prisma.UserUncheckedCreateWithoutWithdrawalsInput>
-  connectOrCreate?: Prisma.UserCreateOrConnectWithoutWithdrawalsInput
-  upsert?: Prisma.UserUpsertWithoutWithdrawalsInput
-  connect?: Prisma.UserWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutWithdrawalsInput, Prisma.UserUpdateWithoutWithdrawalsInput>, Prisma.UserUncheckedUpdateWithoutWithdrawalsInput>
-}
-
 export type UserCreateNestedOneWithoutChatsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutChatsInput, Prisma.UserUncheckedCreateWithoutChatsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutChatsInput
@@ -580,6 +545,20 @@ export type UserUpdateOneRequiredWithoutSalesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutSalesInput, Prisma.UserUpdateWithoutSalesInput>, Prisma.UserUncheckedUpdateWithoutSalesInput>
 }
 
+export type UserCreateNestedOneWithoutCostsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCostsInput, Prisma.UserUncheckedCreateWithoutCostsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCostsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCostsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCostsInput, Prisma.UserUncheckedCreateWithoutCostsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCostsInput
+  upsert?: Prisma.UserUpsertWithoutCostsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCostsInput, Prisma.UserUpdateWithoutCostsInput>, Prisma.UserUncheckedUpdateWithoutCostsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id: string
   name: string
@@ -593,10 +572,9 @@ export type UserCreateWithoutSessionsInput = {
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -612,10 +590,9 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -647,10 +624,9 @@ export type UserUpdateWithoutSessionsInput = {
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -666,10 +642,9 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAccountsInput = {
@@ -685,10 +660,9 @@ export type UserCreateWithoutAccountsInput = {
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -704,10 +678,9 @@ export type UserUncheckedCreateWithoutAccountsInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -739,10 +712,9 @@ export type UserUpdateWithoutAccountsInput = {
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -758,10 +730,9 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutServicesInput = {
@@ -777,10 +748,9 @@ export type UserCreateWithoutServicesInput = {
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutServicesInput = {
@@ -796,10 +766,9 @@ export type UserUncheckedCreateWithoutServicesInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutServicesInput = {
@@ -831,10 +800,9 @@ export type UserUpdateWithoutServicesInput = {
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutServicesInput = {
@@ -850,10 +818,9 @@ export type UserUncheckedUpdateWithoutServicesInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutActiveAccountsInput = {
@@ -869,10 +836,9 @@ export type UserCreateWithoutActiveAccountsInput = {
   services?: Prisma.ServiceCreateNestedManyWithoutCreatedByInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutActiveAccountsInput = {
@@ -888,10 +854,9 @@ export type UserUncheckedCreateWithoutActiveAccountsInput = {
   services?: Prisma.ServiceUncheckedCreateNestedManyWithoutCreatedByInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutActiveAccountsInput = {
@@ -923,10 +888,9 @@ export type UserUpdateWithoutActiveAccountsInput = {
   services?: Prisma.ServiceUpdateManyWithoutCreatedByNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutActiveAccountsInput = {
@@ -942,10 +906,9 @@ export type UserUncheckedUpdateWithoutActiveAccountsInput = {
   services?: Prisma.ServiceUncheckedUpdateManyWithoutCreatedByNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutClientsInput = {
@@ -961,10 +924,9 @@ export type UserCreateWithoutClientsInput = {
   services?: Prisma.ServiceCreateNestedManyWithoutCreatedByInput
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutClientsInput = {
@@ -980,10 +942,9 @@ export type UserUncheckedCreateWithoutClientsInput = {
   services?: Prisma.ServiceUncheckedCreateNestedManyWithoutCreatedByInput
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutClientsInput = {
@@ -1015,10 +976,9 @@ export type UserUpdateWithoutClientsInput = {
   services?: Prisma.ServiceUpdateManyWithoutCreatedByNestedInput
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutClientsInput = {
@@ -1034,10 +994,9 @@ export type UserUncheckedUpdateWithoutClientsInput = {
   services?: Prisma.ServiceUncheckedUpdateManyWithoutCreatedByNestedInput
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSubscriptionsInput = {
@@ -1053,10 +1012,9 @@ export type UserCreateWithoutSubscriptionsInput = {
   services?: Prisma.ServiceCreateNestedManyWithoutCreatedByInput
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSubscriptionsInput = {
@@ -1072,10 +1030,9 @@ export type UserUncheckedCreateWithoutSubscriptionsInput = {
   services?: Prisma.ServiceUncheckedCreateNestedManyWithoutCreatedByInput
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSubscriptionsInput = {
@@ -1107,10 +1064,9 @@ export type UserUpdateWithoutSubscriptionsInput = {
   services?: Prisma.ServiceUpdateManyWithoutCreatedByNestedInput
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSubscriptionsInput = {
@@ -1126,194 +1082,9 @@ export type UserUncheckedUpdateWithoutSubscriptionsInput = {
   services?: Prisma.ServiceUncheckedUpdateManyWithoutCreatedByNestedInput
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
-}
-
-export type UserCreateWithoutBankEarningsInput = {
-  id: string
-  name: string
-  email: string
-  emailVerified?: boolean
-  image?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
-  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
-  services?: Prisma.ServiceCreateNestedManyWithoutCreatedByInput
-  activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
-  clients?: Prisma.ClientCreateNestedManyWithoutUserInput
-  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
-  chats?: Prisma.ChatCreateNestedManyWithoutUserInput
-  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
-}
-
-export type UserUncheckedCreateWithoutBankEarningsInput = {
-  id: string
-  name: string
-  email: string
-  emailVerified?: boolean
-  image?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
-  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
-  services?: Prisma.ServiceUncheckedCreateNestedManyWithoutCreatedByInput
-  activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
-  clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
-  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
-  chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
-  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
-}
-
-export type UserCreateOrConnectWithoutBankEarningsInput = {
-  where: Prisma.UserWhereUniqueInput
-  create: Prisma.XOR<Prisma.UserCreateWithoutBankEarningsInput, Prisma.UserUncheckedCreateWithoutBankEarningsInput>
-}
-
-export type UserUpsertWithoutBankEarningsInput = {
-  update: Prisma.XOR<Prisma.UserUpdateWithoutBankEarningsInput, Prisma.UserUncheckedUpdateWithoutBankEarningsInput>
-  create: Prisma.XOR<Prisma.UserCreateWithoutBankEarningsInput, Prisma.UserUncheckedCreateWithoutBankEarningsInput>
-  where?: Prisma.UserWhereInput
-}
-
-export type UserUpdateToOneWithWhereWithoutBankEarningsInput = {
-  where?: Prisma.UserWhereInput
-  data: Prisma.XOR<Prisma.UserUpdateWithoutBankEarningsInput, Prisma.UserUncheckedUpdateWithoutBankEarningsInput>
-}
-
-export type UserUpdateWithoutBankEarningsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
-  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
-  services?: Prisma.ServiceUpdateManyWithoutCreatedByNestedInput
-  activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
-  clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
-  subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
-  chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
-  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
-}
-
-export type UserUncheckedUpdateWithoutBankEarningsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
-  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
-  services?: Prisma.ServiceUncheckedUpdateManyWithoutCreatedByNestedInput
-  activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
-  clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
-  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
-  chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
-  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
-}
-
-export type UserCreateWithoutWithdrawalsInput = {
-  id: string
-  name: string
-  email: string
-  emailVerified?: boolean
-  image?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
-  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
-  services?: Prisma.ServiceCreateNestedManyWithoutCreatedByInput
-  activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
-  clients?: Prisma.ClientCreateNestedManyWithoutUserInput
-  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  chats?: Prisma.ChatCreateNestedManyWithoutUserInput
-  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
-}
-
-export type UserUncheckedCreateWithoutWithdrawalsInput = {
-  id: string
-  name: string
-  email: string
-  emailVerified?: boolean
-  image?: string | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
-  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
-  services?: Prisma.ServiceUncheckedCreateNestedManyWithoutCreatedByInput
-  activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
-  clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
-  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
-  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
-}
-
-export type UserCreateOrConnectWithoutWithdrawalsInput = {
-  where: Prisma.UserWhereUniqueInput
-  create: Prisma.XOR<Prisma.UserCreateWithoutWithdrawalsInput, Prisma.UserUncheckedCreateWithoutWithdrawalsInput>
-}
-
-export type UserUpsertWithoutWithdrawalsInput = {
-  update: Prisma.XOR<Prisma.UserUpdateWithoutWithdrawalsInput, Prisma.UserUncheckedUpdateWithoutWithdrawalsInput>
-  create: Prisma.XOR<Prisma.UserCreateWithoutWithdrawalsInput, Prisma.UserUncheckedCreateWithoutWithdrawalsInput>
-  where?: Prisma.UserWhereInput
-}
-
-export type UserUpdateToOneWithWhereWithoutWithdrawalsInput = {
-  where?: Prisma.UserWhereInput
-  data: Prisma.XOR<Prisma.UserUpdateWithoutWithdrawalsInput, Prisma.UserUncheckedUpdateWithoutWithdrawalsInput>
-}
-
-export type UserUpdateWithoutWithdrawalsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
-  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
-  services?: Prisma.ServiceUpdateManyWithoutCreatedByNestedInput
-  activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
-  clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
-  subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
-  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
-}
-
-export type UserUncheckedUpdateWithoutWithdrawalsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  name?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.StringFieldUpdateOperationsInput | string
-  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
-  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
-  services?: Prisma.ServiceUncheckedUpdateManyWithoutCreatedByNestedInput
-  activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
-  clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
-  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
-  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutChatsInput = {
@@ -1330,9 +1101,8 @@ export type UserCreateWithoutChatsInput = {
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutChatsInput = {
@@ -1349,9 +1119,8 @@ export type UserUncheckedCreateWithoutChatsInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutChatsInput = {
@@ -1384,9 +1153,8 @@ export type UserUpdateWithoutChatsInput = {
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutChatsInput = {
@@ -1403,9 +1171,8 @@ export type UserUncheckedUpdateWithoutChatsInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutSalesInput = {
@@ -1422,9 +1189,8 @@ export type UserCreateWithoutSalesInput = {
   activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSalesInput = {
@@ -1441,9 +1207,8 @@ export type UserUncheckedCreateWithoutSalesInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
   clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
-  bankEarnings?: Prisma.BankEarningsUncheckedCreateNestedOneWithoutUserInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedCreateNestedManyWithoutUserInput
   chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSalesInput = {
@@ -1476,9 +1241,8 @@ export type UserUpdateWithoutSalesInput = {
   activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSalesInput = {
@@ -1495,9 +1259,96 @@ export type UserUncheckedUpdateWithoutSalesInput = {
   activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
   clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
-  bankEarnings?: Prisma.BankEarningsUncheckedUpdateOneWithoutUserNestedInput
-  withdrawals?: Prisma.BankWithdrawalUncheckedUpdateManyWithoutUserNestedInput
   chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutCostsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountCreateNestedManyWithoutUserInput
+  services?: Prisma.ServiceCreateNestedManyWithoutCreatedByInput
+  activeAccounts?: Prisma.ActiveAccountCreateNestedManyWithoutUserInput
+  clients?: Prisma.ClientCreateNestedManyWithoutUserInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutUserInput
+  chats?: Prisma.ChatCreateNestedManyWithoutUserInput
+  sales?: Prisma.SaleCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutCostsInput = {
+  id: string
+  name: string
+  email: string
+  emailVerified?: boolean
+  image?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput
+  accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput
+  services?: Prisma.ServiceUncheckedCreateNestedManyWithoutCreatedByInput
+  activeAccounts?: Prisma.ActiveAccountUncheckedCreateNestedManyWithoutUserInput
+  clients?: Prisma.ClientUncheckedCreateNestedManyWithoutUserInput
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutUserInput
+  chats?: Prisma.ChatUncheckedCreateNestedManyWithoutUserInput
+  sales?: Prisma.SaleUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutCostsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCostsInput, Prisma.UserUncheckedCreateWithoutCostsInput>
+}
+
+export type UserUpsertWithoutCostsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCostsInput, Prisma.UserUncheckedUpdateWithoutCostsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCostsInput, Prisma.UserUncheckedCreateWithoutCostsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCostsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCostsInput, Prisma.UserUncheckedUpdateWithoutCostsInput>
+}
+
+export type UserUpdateWithoutCostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput
+  services?: Prisma.ServiceUpdateManyWithoutCreatedByNestedInput
+  activeAccounts?: Prisma.ActiveAccountUpdateManyWithoutUserNestedInput
+  clients?: Prisma.ClientUpdateManyWithoutUserNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutUserNestedInput
+  chats?: Prisma.ChatUpdateManyWithoutUserNestedInput
+  sales?: Prisma.SaleUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput
+  accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput
+  services?: Prisma.ServiceUncheckedUpdateManyWithoutCreatedByNestedInput
+  activeAccounts?: Prisma.ActiveAccountUncheckedUpdateManyWithoutUserNestedInput
+  clients?: Prisma.ClientUncheckedUpdateManyWithoutUserNestedInput
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutUserNestedInput
+  chats?: Prisma.ChatUncheckedUpdateManyWithoutUserNestedInput
+  sales?: Prisma.SaleUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1512,9 +1363,9 @@ export type UserCountOutputType = {
   activeAccounts: number
   clients: number
   subscriptions: number
-  withdrawals: number
   chats: number
   sales: number
+  costs: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1524,9 +1375,9 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   activeAccounts?: boolean | UserCountOutputTypeCountActiveAccountsArgs
   clients?: boolean | UserCountOutputTypeCountClientsArgs
   subscriptions?: boolean | UserCountOutputTypeCountSubscriptionsArgs
-  withdrawals?: boolean | UserCountOutputTypeCountWithdrawalsArgs
   chats?: boolean | UserCountOutputTypeCountChatsArgs
   sales?: boolean | UserCountOutputTypeCountSalesArgs
+  costs?: boolean | UserCountOutputTypeCountCostsArgs
 }
 
 /**
@@ -1584,13 +1435,6 @@ export type UserCountOutputTypeCountSubscriptionsArgs<ExtArgs extends runtime.Ty
 /**
  * UserCountOutputType without action
  */
-export type UserCountOutputTypeCountWithdrawalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.BankWithdrawalWhereInput
-}
-
-/**
- * UserCountOutputType without action
- */
 export type UserCountOutputTypeCountChatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ChatWhereInput
 }
@@ -1600,6 +1444,13 @@ export type UserCountOutputTypeCountChatsArgs<ExtArgs extends runtime.Types.Exte
  */
 export type UserCountOutputTypeCountSalesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SaleWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCostsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CostWhereInput
 }
 
 
@@ -1617,10 +1468,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   activeAccounts?: boolean | Prisma.User$activeAccountsArgs<ExtArgs>
   clients?: boolean | Prisma.User$clientsArgs<ExtArgs>
   subscriptions?: boolean | Prisma.User$subscriptionsArgs<ExtArgs>
-  bankEarnings?: boolean | Prisma.User$bankEarningsArgs<ExtArgs>
-  withdrawals?: boolean | Prisma.User$withdrawalsArgs<ExtArgs>
   chats?: boolean | Prisma.User$chatsArgs<ExtArgs>
   sales?: boolean | Prisma.User$salesArgs<ExtArgs>
+  costs?: boolean | Prisma.User$costsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1662,10 +1512,9 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   activeAccounts?: boolean | Prisma.User$activeAccountsArgs<ExtArgs>
   clients?: boolean | Prisma.User$clientsArgs<ExtArgs>
   subscriptions?: boolean | Prisma.User$subscriptionsArgs<ExtArgs>
-  bankEarnings?: boolean | Prisma.User$bankEarningsArgs<ExtArgs>
-  withdrawals?: boolean | Prisma.User$withdrawalsArgs<ExtArgs>
   chats?: boolean | Prisma.User$chatsArgs<ExtArgs>
   sales?: boolean | Prisma.User$salesArgs<ExtArgs>
+  costs?: boolean | Prisma.User$costsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1680,10 +1529,9 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     activeAccounts: Prisma.$ActiveAccountPayload<ExtArgs>[]
     clients: Prisma.$ClientPayload<ExtArgs>[]
     subscriptions: Prisma.$SubscriptionPayload<ExtArgs>[]
-    bankEarnings: Prisma.$BankEarningsPayload<ExtArgs> | null
-    withdrawals: Prisma.$BankWithdrawalPayload<ExtArgs>[]
     chats: Prisma.$ChatPayload<ExtArgs>[]
     sales: Prisma.$SalePayload<ExtArgs>[]
+    costs: Prisma.$CostPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2093,10 +1941,9 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   activeAccounts<T extends Prisma.User$activeAccountsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$activeAccountsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ActiveAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   clients<T extends Prisma.User$clientsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$clientsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClientPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   subscriptions<T extends Prisma.User$subscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  bankEarnings<T extends Prisma.User$bankEarningsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$bankEarningsArgs<ExtArgs>>): Prisma.Prisma__BankEarningsClient<runtime.Types.Result.GetResult<Prisma.$BankEarningsPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-  withdrawals<T extends Prisma.User$withdrawalsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$withdrawalsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BankWithdrawalPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   chats<T extends Prisma.User$chatsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$chatsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ChatPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sales<T extends Prisma.User$salesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$salesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SalePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  costs<T extends Prisma.User$costsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$costsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2665,49 +2512,6 @@ export type User$subscriptionsArgs<ExtArgs extends runtime.Types.Extensions.Inte
 }
 
 /**
- * User.bankEarnings
- */
-export type User$bankEarningsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the BankEarnings
-   */
-  select?: Prisma.BankEarningsSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the BankEarnings
-   */
-  omit?: Prisma.BankEarningsOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.BankEarningsInclude<ExtArgs> | null
-  where?: Prisma.BankEarningsWhereInput
-}
-
-/**
- * User.withdrawals
- */
-export type User$withdrawalsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the BankWithdrawal
-   */
-  select?: Prisma.BankWithdrawalSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the BankWithdrawal
-   */
-  omit?: Prisma.BankWithdrawalOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.BankWithdrawalInclude<ExtArgs> | null
-  where?: Prisma.BankWithdrawalWhereInput
-  orderBy?: Prisma.BankWithdrawalOrderByWithRelationInput | Prisma.BankWithdrawalOrderByWithRelationInput[]
-  cursor?: Prisma.BankWithdrawalWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.BankWithdrawalScalarFieldEnum | Prisma.BankWithdrawalScalarFieldEnum[]
-}
-
-/**
  * User.chats
  */
 export type User$chatsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2753,6 +2557,30 @@ export type User$salesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
   take?: number
   skip?: number
   distinct?: Prisma.SaleScalarFieldEnum | Prisma.SaleScalarFieldEnum[]
+}
+
+/**
+ * User.costs
+ */
+export type User$costsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Cost
+   */
+  select?: Prisma.CostSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Cost
+   */
+  omit?: Prisma.CostOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CostInclude<ExtArgs> | null
+  where?: Prisma.CostWhereInput
+  orderBy?: Prisma.CostOrderByWithRelationInput | Prisma.CostOrderByWithRelationInput[]
+  cursor?: Prisma.CostWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CostScalarFieldEnum | Prisma.CostScalarFieldEnum[]
 }
 
 /**

@@ -60,11 +60,10 @@ export const ModelName = {
   Screen: 'Screen',
   Client: 'Client',
   Subscription: 'Subscription',
-  BankEarnings: 'BankEarnings',
-  BankWithdrawal: 'BankWithdrawal',
   Chat: 'Chat',
   ChatMessage: 'ChatMessage',
-  Sale: 'Sale'
+  Sale: 'Sale',
+  Cost: 'Cost'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -214,28 +213,6 @@ export const SubscriptionScalarFieldEnum = {
 export type SubscriptionScalarFieldEnum = (typeof SubscriptionScalarFieldEnum)[keyof typeof SubscriptionScalarFieldEnum]
 
 
-export const BankEarningsScalarFieldEnum = {
-  userId: 'userId',
-  total: 'total',
-  totalUsdt: 'totalUsdt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BankEarningsScalarFieldEnum = (typeof BankEarningsScalarFieldEnum)[keyof typeof BankEarningsScalarFieldEnum]
-
-
-export const BankWithdrawalScalarFieldEnum = {
-  id: 'id',
-  currency: 'currency',
-  amount: 'amount',
-  reason: 'reason',
-  userId: 'userId',
-  createdAt: 'createdAt'
-} as const
-
-export type BankWithdrawalScalarFieldEnum = (typeof BankWithdrawalScalarFieldEnum)[keyof typeof BankWithdrawalScalarFieldEnum]
-
-
 export const ChatScalarFieldEnum = {
   id: 'id',
   title: 'title',
@@ -266,18 +243,33 @@ export const SaleScalarFieldEnum = {
   serviceName: 'serviceName',
   kind: 'kind',
   grossBs: 'grossBs',
-  supplierBs: 'supplierBs',
-  netBs: 'netBs',
   rate: 'rate',
   rateSource: 'rateSource',
   grossUsdt: 'grossUsdt',
-  supplierUsdt: 'supplierUsdt',
-  netUsdt: 'netUsdt',
   soldAt: 'soldAt',
   voidedAt: 'voidedAt'
 } as const
 
 export type SaleScalarFieldEnum = (typeof SaleScalarFieldEnum)[keyof typeof SaleScalarFieldEnum]
+
+
+export const CostScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  activeAccountId: 'activeAccountId',
+  serviceName: 'serviceName',
+  accountEmail: 'accountEmail',
+  note: 'note',
+  currency: 'currency',
+  amountBs: 'amountBs',
+  amountUsdt: 'amountUsdt',
+  rate: 'rate',
+  rateSource: 'rateSource',
+  incurredAt: 'incurredAt',
+  voidedAt: 'voidedAt'
+} as const
+
+export type CostScalarFieldEnum = (typeof CostScalarFieldEnum)[keyof typeof CostScalarFieldEnum]
 
 
 export const SortOrder = {

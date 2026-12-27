@@ -7,7 +7,6 @@ import { CalendarIcon } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { refreshAfterChange } from "@/shared/lib/refresh";
 import { formatPin } from "@/shared/lib/pin";
-import { formatMoney } from "@/shared/lib/money";
 import useOnOpen from "@/shared/hooks/useOnOpen";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
@@ -64,7 +63,7 @@ import { ServiceProps } from "@/features/streaming-services/types/service";
 import { ActiveAccountProps } from "@/features/streaming-services/types/activeAccount";
 import { ScreenProps } from "@/features/streaming-services/types/screen";
 import { Client } from "@/features/clients/types/client";
-import { emptyAsNull, emptyAsZero } from "@/shared/lib/forms";
+import { emptyAsNull } from "@/shared/lib/forms";
 import AmountNotice from "@/features/subscriptions/components/AmountNotice";
 
 export type CreateClientStatusDialogProps = {
@@ -98,7 +97,6 @@ export default function CreateClientStatusDialog({
       expirationDate: undefined,
       priceSource: "BINANCE",
       customUsdtRate: null,
-      supplierPrice: 0,
     },
   });
 
@@ -106,7 +104,6 @@ export default function CreateClientStatusDialog({
   const selectedServiceId = useWatch({ control, name: "serviceId" });
   const selectedPriceSource = useWatch({ control, name: "priceSource" });
   const customUsdtRate = useWatch({ control, name: "customUsdtRate" });
-  const supplierPrice = useWatch({ control, name: "supplierPrice" });
   const selectedClientId = useWatch({ control, name: "clientId" });
   const selectedScreenId = useWatch({ control, name: "screenId" });
 
@@ -150,7 +147,7 @@ export default function CreateClientStatusDialog({
       reset();
       setDate(undefined);
       onCreated?.(created);
-      refreshAfterChange(queryClient, "subscription", "bank");
+      refreshAfterChange(queryClient, "subscription");
     },
     onError: (err: unknown) => {
       setError(getErrorMessage(err, "No se pudo crear la suscripción"));
@@ -184,20 +181,14 @@ export default function CreateClientStatusDialog({
         : binancePrice;
 
     const grossBsFloat = rate ? (usdPriceCents / 100) * rate : 0;
-    const supplierBs =
-      typeof supplierPrice === "number" && supplierPrice >= 0
-        ? supplierPrice
-        : 0;
-    const netBsFloat = Math.max(grossBsFloat - supplierBs, 0);
+    const grossBsCents = Math.round(grossBsFloat * 100);
 
     return {
-      cents: Math.round(netBsFloat * 100),
+      cents: grossBsCents,
       waitingForRate: !rate,
-      // How the price was computed; recorded as the sale once a rate is known
       sale: rate
         ? {
-            grossBs: Math.round(grossBsFloat * 100),
-            supplierBs: Math.round(supplierBs * 100),
+            grossBs: grossBsCents,
             rate,
             rateSource: selectedPriceSource,
           }
@@ -206,8 +197,6 @@ export default function CreateClientStatusDialog({
       grossBsFormatted: rate
         ? `${grossBsFloat.toFixed(2)} Bs`
         : "Calculando...",
-      supplierBsFormatted: `${supplierBs.toFixed(2)} Bs`,
-      netBsFormatted: `${netBsFloat.toFixed(2)} Bs`,
     };
   }, [
     date,
@@ -216,18 +205,10 @@ export default function CreateClientStatusDialog({
     binancePrice,
     selectedPriceSource,
     customUsdtRate,
-    supplierPrice,
   ]);
 
   const selectedClient =
     clients.find((client) => client.id === selectedClientId) ?? null;
-
-  const selectedAccount =
-    accounts.find((account) => account.id === selectedAccountId) ?? null;
-
-  const accountHasCost =
-    typeof selectedAccount?.costAmount === "number" &&
-    selectedAccount.costAmount > 0;
 
   // Without a rate the amount is not real yet, so saving is blocked; a real
   // 0 Bs net is allowed but flagged (no earnings get recorded for it)
@@ -341,12 +322,6 @@ export default function CreateClientStatusDialog({
                     setValue("serviceId", account.serviceId, {
                       shouldValidate: true,
                     });
-                  }
-                  if (
-                    typeof account?.costAmount === "number" &&
-                    account.costAmount > 0
-                  ) {
-                    setValue("supplierPrice", 0);
                   }
                 }}
               >
@@ -517,35 +492,6 @@ export default function CreateClientStatusDialog({
             )}
           </div>
 
-          <div className="col-span-2">
-            <Label htmlFor={`${idPrefix}-supplier-price`}>
-              Precio proveedor (Bs)
-            </Label>
-            <Input
-              id={`${idPrefix}-supplier-price`}
-              type="number"
-              step="0.01"
-              min="0"
-              inputMode="decimal"
-              aria-invalid={!!errors.supplierPrice}
-              placeholder="Ej: 250.00"
-              {...register("supplierPrice", { setValueAs: emptyAsZero })}
-            />
-            {accountHasCost && selectedAccount && (
-              <p className="text-muted-foreground mt-1 text-xs">
-                Esta cuenta ya tiene un costo registrado (
-                {formatMoney(selectedAccount.costAmount! / 100)}{" "}
-                {selectedAccount.costCurrency === "BS" ? "Bs" : "USDT"}). Déjalo
-                en 0 para no descontarlo dos veces.
-              </p>
-            )}
-            {errors.supplierPrice && (
-              <p className="text-destructive text-sm">
-                {errors.supplierPrice.message}
-              </p>
-            )}
-          </div>
-
           {date && selectedServiceId && (
             <Separator className="col-span-2 my-2" />
           )}
@@ -561,26 +507,10 @@ export default function CreateClientStatusDialog({
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground font-semibold">
-                  Monto bruto (Bs):
-                </span>
-                <span className="text-foreground">
-                  {calculatedAmount.grossBsFormatted}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground font-semibold">
-                  Precio proveedor (Bs):
-                </span>
-                <span className="text-foreground">
-                  - {calculatedAmount.supplierBsFormatted}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground font-semibold">
-                  Monto neto a guardar:
+                  Monto a cobrar (Bs):
                 </span>
                 <span className="text-md text-foreground font-bold">
-                  {calculatedAmount.netBsFormatted}
+                  {calculatedAmount.grossBsFormatted}
                 </span>
               </div>
             </div>

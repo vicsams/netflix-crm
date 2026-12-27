@@ -51,8 +51,7 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
 import { formatDate } from "@/shared/lib/date";
-import { formatMoney } from "@/shared/lib/money";
-import { emptyAsNull, emptyAsZero } from "@/shared/lib/forms";
+import { emptyAsNull } from "@/shared/lib/forms";
 import AmountNotice from "@/features/subscriptions/components/AmountNotice";
 import { ClientStatusRenewDialogProps } from "@/features/subscriptions/types/clientStatus";
 
@@ -118,12 +117,11 @@ export default function ClientStatusRenewDialog({
       expirationDate: new Date().toISOString(),
       priceSource: "BINANCE",
       customUsdtRate: null,
-      supplierPrice: 0,
     },
   });
 
   // The dialog stays mounted, so start over every time it opens: period, rate
-  // mode, manual rate and supplier price from a cancelled renewal don't carry
+  // mode and manual rate from a cancelled renewal don't carry
   useOnOpen(open, () => {
     setMode("PRESET");
     setPresetMonths(1);
@@ -138,10 +136,6 @@ export default function ClientStatusRenewDialog({
   const customUsdtRate = useWatch({
     control,
     name: "customUsdtRate",
-  });
-  const supplierPrice = useWatch({
-    control,
-    name: "supplierPrice",
   });
 
   const { price: binancePrice, isError: binanceFailed } = useBinancePrice();
@@ -177,20 +171,14 @@ export default function ClientStatusRenewDialog({
         : binancePrice;
 
     const grossBsFloat = rate ? (usdPriceCents / 100) * rate : 0;
-    const supplierBs =
-      typeof supplierPrice === "number" && supplierPrice >= 0
-        ? supplierPrice
-        : 0;
-    const netBsFloat = Math.max(grossBsFloat - supplierBs, 0);
+    const grossBsCents = Math.round(grossBsFloat * 100);
 
     return {
-      cents: Math.round(netBsFloat * 100),
+      cents: grossBsCents,
       waitingForRate: !rate,
-      // How the price was computed; recorded as the sale once a rate is known
       sale: rate
         ? {
-            grossBs: Math.round(grossBsFloat * 100),
-            supplierBs: Math.round(supplierBs * 100),
+            grossBs: grossBsCents,
             rate,
             rateSource: selectedPriceSource,
           }
@@ -199,8 +187,6 @@ export default function ClientStatusRenewDialog({
       grossBsFormatted: rate
         ? `${grossBsFloat.toFixed(2)} Bs`
         : "Calculando...",
-      supplierBsFormatted: `${supplierBs.toFixed(2)} Bs`,
-      netBsFormatted: `${netBsFloat.toFixed(2)} Bs`,
     };
   }, [
     date,
@@ -208,7 +194,6 @@ export default function ClientStatusRenewDialog({
     binancePrice,
     selectedPriceSource,
     customUsdtRate,
-    supplierPrice,
   ]);
 
   const mutation = useMutation({
@@ -224,7 +209,7 @@ export default function ClientStatusRenewDialog({
       toast.success(
         `Suscripción renovada hasta el ${formatDate(date?.toISOString())}`,
       );
-      refreshAfterChange(queryClient, "subscription", "bank");
+      refreshAfterChange(queryClient, "subscription");
       onOpenChange(false);
     },
     onError: (error) => {
@@ -387,39 +372,6 @@ export default function ClientStatusRenewDialog({
               )}
             </div>
 
-            <div className="mt-4">
-              <Label htmlFor={`${idPrefix}-supplier-price`}>
-                Precio proveedor (Bs)
-              </Label>
-              <Input
-                id={`${idPrefix}-supplier-price`}
-                className="mt-2"
-                type="number"
-                step="0.01"
-                min="0"
-                inputMode="decimal"
-                aria-invalid={!!errors.supplierPrice}
-                placeholder="Ej: 250.00"
-                {...register("supplierPrice", { setValueAs: emptyAsZero })}
-              />
-              {typeof clientStatus.activeAccount?.costAmount === "number" &&
-                clientStatus.activeAccount.costAmount > 0 && (
-                  <p className="text-muted-foreground mt-1 text-xs">
-                    Esta cuenta ya tiene un costo registrado (
-                    {formatMoney(clientStatus.activeAccount.costAmount / 100)}{" "}
-                    {clientStatus.activeAccount.costCurrency === "BS"
-                      ? "Bs"
-                      : "USDT"}
-                    ). Déjalo en 0 para no descontarlo dos veces.
-                  </p>
-                )}
-              {errors.supplierPrice && (
-                <p className="text-destructive mt-1 text-sm">
-                  {errors.supplierPrice.message}
-                </p>
-              )}
-            </div>
-
             <Separator className="my-6" />
 
             {calculatedAmount && (
@@ -432,22 +384,10 @@ export default function ClientStatusRenewDialog({
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground font-semibold">
-                    Monto bruto (Bs):
-                  </span>
-                  <span>{calculatedAmount.grossBsFormatted}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground font-semibold">
-                    Precio proveedor (Bs):
-                  </span>
-                  <span>- {calculatedAmount.supplierBsFormatted}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground font-semibold">
-                    Monto neto a guardar:
+                    Monto a cobrar (Bs):
                   </span>
                   <span className="text-md font-bold">
-                    {calculatedAmount.netBsFormatted}
+                    {calculatedAmount.grossBsFormatted}
                   </span>
                 </div>
               </div>

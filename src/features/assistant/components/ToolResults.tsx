@@ -258,35 +258,46 @@ const usdtDetail = (value: number | undefined) =>
   value === undefined ? undefined : `${formatMoney(value)} USDT`;
 
 function EarningsResult({ output }: { output: Output<"resumenGanancias"> }) {
+  const costsBs = output.costsBs ?? 0;
+  const costsUsdt = output.costsUsdt;
+  const costsCount = output.costsCount ?? 0;
   const hasProfit = output.profitBs !== undefined;
 
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
-        <Stat label="Banco" value={`${formatMoney(output.bankBs)} Bs`} />
-        <Stat label="Binance" value={`${formatMoney(output.bankUsdt)} USDT`} />
         <Stat
           label={`Ventas ${shortDate(output.desde)} – ${shortDate(output.hasta)}`}
-          value={`${formatMoney(output.salesBs)} Bs (${output.salesCount})`}
+          value={`${formatMoney(output.salesBs)} Bs`}
           detail={usdtDetail(output.salesUsdt)}
+        />
+        <Stat
+          label={`Costos (${costsCount})`}
+          value={`${formatMoney(costsBs)} Bs`}
+          detail={usdtDetail(costsUsdt)}
         />
         {hasProfit && (
           <Stat
-            label="Ganancia"
+            label="Ganancia neta"
             value={`${formatMoney(output.profitBs)} Bs`}
             detail={usdtDetail(output.profitUsdt)}
           />
         )}
+        <Stat
+          label="Número de ventas"
+          value={String(output.salesCount)}
+        />
       </div>
       <ResultFrame
-        title="Ventas por servicio"
+        title="Finanzas por servicio"
         total={output.byService.length}
         rows={output.byService}
         header={
           <>
             <TableHead>Servicio</TableHead>
             <TableHead>Ventas</TableHead>
-            <TableHead className="text-right">Total</TableHead>
+            <TableHead className="text-right">Ingresos</TableHead>
+            <TableHead className="text-right">Costos</TableHead>
             {hasProfit && (
               <TableHead className="text-right">Ganancia</TableHead>
             )}
@@ -300,6 +311,12 @@ function EarningsResult({ output }: { output: Output<"resumenGanancias"> }) {
               <div>{formatMoney(row.totalBs)} Bs</div>
               <div className="text-muted-foreground text-xs">
                 {usdtDetail(row.totalUsdt)}
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              <div>{formatMoney(row.costBs ?? 0)} Bs</div>
+              <div className="text-muted-foreground text-xs">
+                {usdtDetail(row.costUsdt)}
               </div>
             </TableCell>
             {hasProfit && (
@@ -317,41 +334,46 @@ function EarningsResult({ output }: { output: Output<"resumenGanancias"> }) {
   );
 }
 
-function WithdrawalsResult({ output }: { output: Output<"listarRetiros"> }) {
-  const currencyLabel = (currency: string) =>
-    currency === "BS" ? "Bs" : currency;
-
+function CostsResult({ output }: { output: Output<"listarCostos"> }) {
   return (
     <div className="space-y-2">
-      {output.totalsByCurrency.length > 0 && (
-        <div className="grid grid-cols-2 gap-2">
-          {output.totalsByCurrency.map((total) => (
-            <Stat
-              key={total.currency}
-              label={`Retirado en ${currencyLabel(total.currency)} (${total.count})`}
-              value={`${formatMoney(total.amount)} ${currencyLabel(total.currency)}`}
-            />
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-2">
+        <Stat
+          label={`Costos en Bs (${output.total})`}
+          value={`${formatMoney(output.totalBs)} Bs`}
+        />
+        <Stat
+          label="Equivalente en USDT"
+          value={`${formatMoney(output.totalUsdt)} USDT`}
+        />
+      </div>
       <ResultFrame
-        title={`Retiros ${shortDate(output.desde)} – ${shortDate(output.hasta)}`}
+        title={`Costos ${shortDate(output.desde)} – ${shortDate(output.hasta)}`}
         total={output.total}
         rows={output.rows}
         header={
           <>
             <TableHead>Fecha</TableHead>
-            <TableHead>Monto</TableHead>
-            <TableHead>Motivo</TableHead>
+            <TableHead>Concepto / Cuenta</TableHead>
+            <TableHead className="text-right">Costo</TableHead>
           </>
         }
         renderRow={(row) => (
           <TableRow key={row.id}>
-            <TableCell>{shortDate(row.createdAt)}</TableCell>
-            <TableCell>
-              {formatMoney(row.amount)} {currencyLabel(row.currency)}
+            <TableCell>{shortDate(row.incurredAt)}</TableCell>
+            <TableCell className="whitespace-normal">
+              <div className="font-medium">{row.note ?? "Costo"}</div>
+              <div className="text-muted-foreground">
+                {[row.serviceName, row.accountEmail].filter(Boolean).join(" · ") ||
+                  "-"}
+              </div>
             </TableCell>
-            <TableCell className="whitespace-normal">{row.reason}</TableCell>
+            <TableCell className="text-right">
+              <div>{formatMoney(row.amountBs)} Bs</div>
+              <div className="text-muted-foreground">
+                {formatMoney(row.amountUsdt)} USDT
+              </div>
+            </TableCell>
           </TableRow>
         )}
       />
@@ -364,8 +386,8 @@ export const TOOL_LABELS: Record<keyof AssistantTools, string> = {
   listarClientes: "Consultando clientes…",
   listarCuentas: "Consultando cuentas…",
   listarServicios: "Consultando servicios…",
-  resumenGanancias: "Calculando ganancias…",
-  listarRetiros: "Consultando retiros…",
+  resumenGanancias: "Calculando finanzas…",
+  listarCostos: "Consultando costos…",
 };
 
 // Renders a finished tool call as its table
@@ -389,7 +411,9 @@ export function ToolResult({
       return <ServicesResult output={output as Output<"listarServicios">} />;
     case "resumenGanancias":
       return <EarningsResult output={output as Output<"resumenGanancias">} />;
-    case "listarRetiros":
-      return <WithdrawalsResult output={output as Output<"listarRetiros">} />;
+    case "listarCostos":
+      return <CostsResult output={output as Output<"listarCostos">} />;
+    default:
+      return null;
   }
 }

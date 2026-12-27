@@ -41,23 +41,16 @@ async function main() {
   if (!to) throw new Error(`User not found: ${toEmail}`);
   if (from.id === to.id) throw new Error("Source and target are the same user");
 
-  const [
-    services,
-    accounts,
-    screens,
-    clients,
-    subscriptions,
-    withdrawals,
-    fromBank,
-  ] = await Promise.all([
-    prisma.service.findMany({ where: { createdById: from.id } }),
-    prisma.activeAccount.findMany({ where: { userId: from.id } }),
-    prisma.screen.findMany({ where: { activeAccount: { userId: from.id } } }),
-    prisma.client.findMany({ where: { userId: from.id } }),
-    prisma.subscription.findMany({ where: { userId: from.id } }),
-    prisma.bankWithdrawal.findMany({ where: { userId: from.id } }),
-    prisma.bankEarnings.findUnique({ where: { userId: from.id } }),
-  ]);
+  const [services, accounts, screens, clients, subscriptions, sales, costs] =
+    await Promise.all([
+      prisma.service.findMany({ where: { createdById: from.id } }),
+      prisma.activeAccount.findMany({ where: { userId: from.id } }),
+      prisma.screen.findMany({ where: { activeAccount: { userId: from.id } } }),
+      prisma.client.findMany({ where: { userId: from.id } }),
+      prisma.subscription.findMany({ where: { userId: from.id } }),
+      prisma.sale.findMany({ where: { userId: from.id } }),
+      prisma.cost.findMany({ where: { userId: from.id } }),
+    ]);
 
   console.log(`From: ${from.email} (${from.id})`);
   console.log(`To:   ${to.email} (${to.id})`);
@@ -67,14 +60,9 @@ async function main() {
     screens: screens.length,
     clients: clients.length,
     subscriptions: subscriptions.length,
-    withdrawals: withdrawals.length,
+    sales: sales.length,
+    costs: costs.length,
   });
-  console.log(
-    "Bank balance to copy:",
-    fromBank
-      ? `${(fromBank.total / 100).toFixed(2)} Bs, ${(fromBank.totalUsdt / 100).toFixed(2)} USDT`
-      : "none",
-  );
 
   // Account emails and client phone numbers are unique per user, so the
   // target cannot already have the same ones
@@ -111,6 +99,9 @@ async function main() {
   const accountIds = new Map(accounts.map((a) => [a.id, randomUUID()]));
   const screenIds = new Map(screens.map((s) => [s.id, randomUUID()]));
   const clientIds = new Map(clients.map((c) => [c.id, randomUUID()]));
+  const subscriptionIds = new Map(
+    subscriptions.map((s) => [s.id, randomUUID()]),
+  );
 
   await prisma.$transaction(
     async (tx) => {
@@ -167,6 +158,7 @@ async function main() {
 
       await tx.subscription.createMany({
         data: subscriptions.map((s) => ({
+          id: lookup(subscriptionIds, s.id, "subscription"),
           clientId: lookup(clientIds, s.clientId, "client"),
           activeAccountId: lookup(accountIds, s.activeAccountId, "account"),
           serviceId: lookup(serviceIds, s.serviceId, "service"),
@@ -180,28 +172,44 @@ async function main() {
         })),
       });
 
-      await tx.bankWithdrawal.createMany({
-        data: withdrawals.map((w) => ({
-          currency: w.currency,
-          amount: w.amount,
-          reason: w.reason,
-          createdAt: w.createdAt,
-          userId: to.id,
-        })),
-      });
-
-      if (fromBank) {
-        await tx.bankEarnings.upsert({
-          where: { userId: to.id },
-          update: {
-            total: { increment: fromBank.total },
-            totalUsdt: { increment: fromBank.totalUsdt },
-          },
-          create: {
+      if (sales.length > 0) {
+        await tx.sale.createMany({
+          data: sales.map((sale) => ({
             userId: to.id,
-            total: fromBank.total,
-            totalUsdt: fromBank.totalUsdt,
-          },
+            subscriptionId: sale.subscriptionId
+              ? (subscriptionIds.get(sale.subscriptionId) ?? null)
+              : null,
+            clientName: sale.clientName,
+            serviceName: sale.serviceName,
+            kind: sale.kind,
+            grossBs: sale.grossBs,
+            rate: sale.rate,
+            rateSource: sale.rateSource,
+            grossUsdt: sale.grossUsdt,
+            soldAt: sale.soldAt,
+            voidedAt: sale.voidedAt,
+          })),
+        });
+      }
+
+      if (costs.length > 0) {
+        await tx.cost.createMany({
+          data: costs.map((cost) => ({
+            userId: to.id,
+            activeAccountId: cost.activeAccountId
+              ? (accountIds.get(cost.activeAccountId) ?? null)
+              : null,
+            serviceName: cost.serviceName,
+            accountEmail: cost.accountEmail,
+            note: cost.note,
+            currency: cost.currency,
+            amountBs: cost.amountBs,
+            amountUsdt: cost.amountUsdt,
+            rate: cost.rate,
+            rateSource: cost.rateSource,
+            incurredAt: cost.incurredAt,
+            voidedAt: cost.voidedAt,
+          })),
         });
       }
     },
@@ -216,8 +224,6 @@ async function main() {
 
 main()
   .catch((error) => {
-    // Prisma errors carry a code (e.g. ETIMEDOUT) that is not in the message,
-    // so log them whole; the script's own errors only need their message
     console.error(
       error instanceof Error && !("code" in error) ? error.message : error,
     );

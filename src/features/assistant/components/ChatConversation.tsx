@@ -15,8 +15,8 @@ const STARTER_PROMPTS = [
   "Clientes con suscripción de Netflix",
   "¿Qué suscripciones vencen esta semana?",
   "Cuentas con pantallas libres",
-  "¿Cuánto vendí este mes?",
-  "Últimos retiros en USDT",
+  "¿Cuánto vendí y gané este mes?",
+  "Costos registrados este mes",
 ];
 
 const MAX_MESSAGE_LENGTH = 1000;

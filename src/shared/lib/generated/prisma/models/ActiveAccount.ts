@@ -260,6 +260,7 @@ export type ActiveAccountWhereInput = {
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   subscriptions?: Prisma.SubscriptionListRelationFilter
   screens?: Prisma.ScreenListRelationFilter
+  costs?: Prisma.CostListRelationFilter
 }
 
 export type ActiveAccountOrderByWithRelationInput = {
@@ -277,6 +278,7 @@ export type ActiveAccountOrderByWithRelationInput = {
   user?: Prisma.UserOrderByWithRelationInput
   subscriptions?: Prisma.SubscriptionOrderByRelationAggregateInput
   screens?: Prisma.ScreenOrderByRelationAggregateInput
+  costs?: Prisma.CostOrderByRelationAggregateInput
 }
 
 export type ActiveAccountWhereUniqueInput = Prisma.AtLeast<{
@@ -298,6 +300,7 @@ export type ActiveAccountWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   subscriptions?: Prisma.SubscriptionListRelationFilter
   screens?: Prisma.ScreenListRelationFilter
+  costs?: Prisma.CostListRelationFilter
 }, "id" | "userId_email">
 
 export type ActiveAccountOrderByWithAggregationInput = {
@@ -347,6 +350,7 @@ export type ActiveAccountCreateInput = {
   user: Prisma.UserCreateNestedOneWithoutActiveAccountsInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutActiveAccountInput
   screens?: Prisma.ScreenCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountUncheckedCreateInput = {
@@ -362,6 +366,7 @@ export type ActiveAccountUncheckedCreateInput = {
   updatedAt?: Date | string
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutActiveAccountInput
   screens?: Prisma.ScreenUncheckedCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountUpdateInput = {
@@ -377,6 +382,7 @@ export type ActiveAccountUpdateInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutActiveAccountsNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateInput = {
@@ -392,6 +398,7 @@ export type ActiveAccountUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUncheckedUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountCreateManyInput = {
@@ -496,6 +503,11 @@ export type ActiveAccountSumOrderByAggregateInput = {
 export type ActiveAccountScalarRelationFilter = {
   is?: Prisma.ActiveAccountWhereInput
   isNot?: Prisma.ActiveAccountWhereInput
+}
+
+export type ActiveAccountNullableScalarRelationFilter = {
+  is?: Prisma.ActiveAccountWhereInput | null
+  isNot?: Prisma.ActiveAccountWhereInput | null
 }
 
 export type ActiveAccountCreateNestedManyWithoutUserInput = {
@@ -618,6 +630,22 @@ export type ActiveAccountUpdateOneRequiredWithoutSubscriptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ActiveAccountUpdateToOneWithWhereWithoutSubscriptionsInput, Prisma.ActiveAccountUpdateWithoutSubscriptionsInput>, Prisma.ActiveAccountUncheckedUpdateWithoutSubscriptionsInput>
 }
 
+export type ActiveAccountCreateNestedOneWithoutCostsInput = {
+  create?: Prisma.XOR<Prisma.ActiveAccountCreateWithoutCostsInput, Prisma.ActiveAccountUncheckedCreateWithoutCostsInput>
+  connectOrCreate?: Prisma.ActiveAccountCreateOrConnectWithoutCostsInput
+  connect?: Prisma.ActiveAccountWhereUniqueInput
+}
+
+export type ActiveAccountUpdateOneWithoutCostsNestedInput = {
+  create?: Prisma.XOR<Prisma.ActiveAccountCreateWithoutCostsInput, Prisma.ActiveAccountUncheckedCreateWithoutCostsInput>
+  connectOrCreate?: Prisma.ActiveAccountCreateOrConnectWithoutCostsInput
+  upsert?: Prisma.ActiveAccountUpsertWithoutCostsInput
+  disconnect?: Prisma.ActiveAccountWhereInput | boolean
+  delete?: Prisma.ActiveAccountWhereInput | boolean
+  connect?: Prisma.ActiveAccountWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ActiveAccountUpdateToOneWithWhereWithoutCostsInput, Prisma.ActiveAccountUpdateWithoutCostsInput>, Prisma.ActiveAccountUncheckedUpdateWithoutCostsInput>
+}
+
 export type ActiveAccountCreateWithoutUserInput = {
   id?: string
   email: string
@@ -630,6 +658,7 @@ export type ActiveAccountCreateWithoutUserInput = {
   service?: Prisma.ServiceCreateNestedOneWithoutActiveAccountsInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutActiveAccountInput
   screens?: Prisma.ScreenCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountUncheckedCreateWithoutUserInput = {
@@ -644,6 +673,7 @@ export type ActiveAccountUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutActiveAccountInput
   screens?: Prisma.ScreenUncheckedCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountCreateOrConnectWithoutUserInput = {
@@ -700,6 +730,7 @@ export type ActiveAccountCreateWithoutServiceInput = {
   user: Prisma.UserCreateNestedOneWithoutActiveAccountsInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutActiveAccountInput
   screens?: Prisma.ScreenCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountUncheckedCreateWithoutServiceInput = {
@@ -714,6 +745,7 @@ export type ActiveAccountUncheckedCreateWithoutServiceInput = {
   updatedAt?: Date | string
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutActiveAccountInput
   screens?: Prisma.ScreenUncheckedCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountCreateOrConnectWithoutServiceInput = {
@@ -754,6 +786,7 @@ export type ActiveAccountCreateWithoutScreensInput = {
   service?: Prisma.ServiceCreateNestedOneWithoutActiveAccountsInput
   user: Prisma.UserCreateNestedOneWithoutActiveAccountsInput
   subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountUncheckedCreateWithoutScreensInput = {
@@ -768,6 +801,7 @@ export type ActiveAccountUncheckedCreateWithoutScreensInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountCreateOrConnectWithoutScreensInput = {
@@ -798,6 +832,7 @@ export type ActiveAccountUpdateWithoutScreensInput = {
   service?: Prisma.ServiceUpdateOneWithoutActiveAccountsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutActiveAccountsNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateWithoutScreensInput = {
@@ -812,6 +847,7 @@ export type ActiveAccountUncheckedUpdateWithoutScreensInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountCreateWithoutSubscriptionsInput = {
@@ -826,6 +862,7 @@ export type ActiveAccountCreateWithoutSubscriptionsInput = {
   service?: Prisma.ServiceCreateNestedOneWithoutActiveAccountsInput
   user: Prisma.UserCreateNestedOneWithoutActiveAccountsInput
   screens?: Prisma.ScreenCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountUncheckedCreateWithoutSubscriptionsInput = {
@@ -840,6 +877,7 @@ export type ActiveAccountUncheckedCreateWithoutSubscriptionsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   screens?: Prisma.ScreenUncheckedCreateNestedManyWithoutActiveAccountInput
+  costs?: Prisma.CostUncheckedCreateNestedManyWithoutActiveAccountInput
 }
 
 export type ActiveAccountCreateOrConnectWithoutSubscriptionsInput = {
@@ -870,6 +908,7 @@ export type ActiveAccountUpdateWithoutSubscriptionsInput = {
   service?: Prisma.ServiceUpdateOneWithoutActiveAccountsNestedInput
   user?: Prisma.UserUpdateOneRequiredWithoutActiveAccountsNestedInput
   screens?: Prisma.ScreenUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateWithoutSubscriptionsInput = {
@@ -883,6 +922,83 @@ export type ActiveAccountUncheckedUpdateWithoutSubscriptionsInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  screens?: Prisma.ScreenUncheckedUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutActiveAccountNestedInput
+}
+
+export type ActiveAccountCreateWithoutCostsInput = {
+  id?: string
+  email: string
+  password: string
+  expirationDate: Date | string
+  costAmount?: number | null
+  costCurrency?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  service?: Prisma.ServiceCreateNestedOneWithoutActiveAccountsInput
+  user: Prisma.UserCreateNestedOneWithoutActiveAccountsInput
+  subscriptions?: Prisma.SubscriptionCreateNestedManyWithoutActiveAccountInput
+  screens?: Prisma.ScreenCreateNestedManyWithoutActiveAccountInput
+}
+
+export type ActiveAccountUncheckedCreateWithoutCostsInput = {
+  id?: string
+  email: string
+  password: string
+  serviceId?: string | null
+  expirationDate: Date | string
+  costAmount?: number | null
+  costCurrency?: string | null
+  userId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  subscriptions?: Prisma.SubscriptionUncheckedCreateNestedManyWithoutActiveAccountInput
+  screens?: Prisma.ScreenUncheckedCreateNestedManyWithoutActiveAccountInput
+}
+
+export type ActiveAccountCreateOrConnectWithoutCostsInput = {
+  where: Prisma.ActiveAccountWhereUniqueInput
+  create: Prisma.XOR<Prisma.ActiveAccountCreateWithoutCostsInput, Prisma.ActiveAccountUncheckedCreateWithoutCostsInput>
+}
+
+export type ActiveAccountUpsertWithoutCostsInput = {
+  update: Prisma.XOR<Prisma.ActiveAccountUpdateWithoutCostsInput, Prisma.ActiveAccountUncheckedUpdateWithoutCostsInput>
+  create: Prisma.XOR<Prisma.ActiveAccountCreateWithoutCostsInput, Prisma.ActiveAccountUncheckedCreateWithoutCostsInput>
+  where?: Prisma.ActiveAccountWhereInput
+}
+
+export type ActiveAccountUpdateToOneWithWhereWithoutCostsInput = {
+  where?: Prisma.ActiveAccountWhereInput
+  data: Prisma.XOR<Prisma.ActiveAccountUpdateWithoutCostsInput, Prisma.ActiveAccountUncheckedUpdateWithoutCostsInput>
+}
+
+export type ActiveAccountUpdateWithoutCostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  expirationDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  costAmount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  costCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  service?: Prisma.ServiceUpdateOneWithoutActiveAccountsNestedInput
+  user?: Prisma.UserUpdateOneRequiredWithoutActiveAccountsNestedInput
+  subscriptions?: Prisma.SubscriptionUpdateManyWithoutActiveAccountNestedInput
+  screens?: Prisma.ScreenUpdateManyWithoutActiveAccountNestedInput
+}
+
+export type ActiveAccountUncheckedUpdateWithoutCostsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  serviceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  expirationDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  costAmount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  costCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUncheckedUpdateManyWithoutActiveAccountNestedInput
 }
 
@@ -910,6 +1026,7 @@ export type ActiveAccountUpdateWithoutUserInput = {
   service?: Prisma.ServiceUpdateOneWithoutActiveAccountsNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateWithoutUserInput = {
@@ -924,6 +1041,7 @@ export type ActiveAccountUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUncheckedUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateManyWithoutUserInput = {
@@ -962,6 +1080,7 @@ export type ActiveAccountUpdateWithoutServiceInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutActiveAccountsNestedInput
   subscriptions?: Prisma.SubscriptionUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateWithoutServiceInput = {
@@ -976,6 +1095,7 @@ export type ActiveAccountUncheckedUpdateWithoutServiceInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subscriptions?: Prisma.SubscriptionUncheckedUpdateManyWithoutActiveAccountNestedInput
   screens?: Prisma.ScreenUncheckedUpdateManyWithoutActiveAccountNestedInput
+  costs?: Prisma.CostUncheckedUpdateManyWithoutActiveAccountNestedInput
 }
 
 export type ActiveAccountUncheckedUpdateManyWithoutServiceInput = {
@@ -998,11 +1118,13 @@ export type ActiveAccountUncheckedUpdateManyWithoutServiceInput = {
 export type ActiveAccountCountOutputType = {
   subscriptions: number
   screens: number
+  costs: number
 }
 
 export type ActiveAccountCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   subscriptions?: boolean | ActiveAccountCountOutputTypeCountSubscriptionsArgs
   screens?: boolean | ActiveAccountCountOutputTypeCountScreensArgs
+  costs?: boolean | ActiveAccountCountOutputTypeCountCostsArgs
 }
 
 /**
@@ -1029,6 +1151,13 @@ export type ActiveAccountCountOutputTypeCountScreensArgs<ExtArgs extends runtime
   where?: Prisma.ScreenWhereInput
 }
 
+/**
+ * ActiveAccountCountOutputType without action
+ */
+export type ActiveAccountCountOutputTypeCountCostsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CostWhereInput
+}
+
 
 export type ActiveAccountSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1045,6 +1174,7 @@ export type ActiveAccountSelect<ExtArgs extends runtime.Types.Extensions.Interna
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   subscriptions?: boolean | Prisma.ActiveAccount$subscriptionsArgs<ExtArgs>
   screens?: boolean | Prisma.ActiveAccount$screensArgs<ExtArgs>
+  costs?: boolean | Prisma.ActiveAccount$costsArgs<ExtArgs>
   _count?: boolean | Prisma.ActiveAccountCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["activeAccount"]>
 
@@ -1097,6 +1227,7 @@ export type ActiveAccountInclude<ExtArgs extends runtime.Types.Extensions.Intern
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   subscriptions?: boolean | Prisma.ActiveAccount$subscriptionsArgs<ExtArgs>
   screens?: boolean | Prisma.ActiveAccount$screensArgs<ExtArgs>
+  costs?: boolean | Prisma.ActiveAccount$costsArgs<ExtArgs>
   _count?: boolean | Prisma.ActiveAccountCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ActiveAccountIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1115,6 +1246,7 @@ export type $ActiveAccountPayload<ExtArgs extends runtime.Types.Extensions.Inter
     user: Prisma.$UserPayload<ExtArgs>
     subscriptions: Prisma.$SubscriptionPayload<ExtArgs>[]
     screens: Prisma.$ScreenPayload<ExtArgs>[]
+    costs: Prisma.$CostPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1525,6 +1657,7 @@ export interface Prisma__ActiveAccountClient<T, Null = never, ExtArgs extends ru
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   subscriptions<T extends Prisma.ActiveAccount$subscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ActiveAccount$subscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   screens<T extends Prisma.ActiveAccount$screensArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ActiveAccount$screensArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ScreenPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  costs<T extends Prisma.ActiveAccount$costsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ActiveAccount$costsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CostPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2024,6 +2157,30 @@ export type ActiveAccount$screensArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.ScreenScalarFieldEnum | Prisma.ScreenScalarFieldEnum[]
+}
+
+/**
+ * ActiveAccount.costs
+ */
+export type ActiveAccount$costsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Cost
+   */
+  select?: Prisma.CostSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Cost
+   */
+  omit?: Prisma.CostOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CostInclude<ExtArgs> | null
+  where?: Prisma.CostWhereInput
+  orderBy?: Prisma.CostOrderByWithRelationInput | Prisma.CostOrderByWithRelationInput[]
+  cursor?: Prisma.CostWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CostScalarFieldEnum | Prisma.CostScalarFieldEnum[]
 }
 
 /**

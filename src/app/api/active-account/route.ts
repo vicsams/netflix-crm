@@ -3,16 +3,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/shared/lib/session";
 import { decryptSecret, encryptSecret } from "@/shared/lib/crypto";
 import { isUniqueViolation } from "@/shared/lib/db-errors";
-
-class InsufficientFundsError extends Error {
-  constructor(currency: "BS" | "USDT") {
-    super(
-      currency === "BS"
-        ? "No tienes suficientes fondos en Bs"
-        : "No tienes suficientes fondos en USDT",
-    );
-  }
-}
+import { buildCost, costInputSchema } from "@/features/sales/server/costs";
 
 export async function POST(req: Request) {
   try {
@@ -27,7 +18,8 @@ export async function POST(req: Request) {
       serviceId,
       costAmount,
       costCurrency,
-      deductFromBank,
+      rate,
+      rateSource,
     } = body ?? {};
 
     if (!email || typeof email !== "string") {
@@ -80,36 +72,25 @@ export async function POST(req: Request) {
 
     let costInCents: number | null = null;
     let resolvedCurrency: "BS" | "USDT" | null = null;
+    let parsedCost: ReturnType<typeof costInputSchema.parse> | null = null;
 
     if (costAmount !== undefined && costAmount !== null && costAmount !== "") {
-      if (
-        typeof costAmount !== "number" ||
-        !Number.isFinite(costAmount) ||
-        costAmount <= 0
-      ) {
+      const check = costInputSchema.safeParse({
+        amount: costAmount,
+        currency: costCurrency,
+        rate,
+        rateSource,
+      });
+      if (!check.success) {
         return NextResponse.json(
-          { message: "El costo debe ser mayor que 0" },
+          { message: "Datos del costo o tasa inválidos" },
           { status: 400 },
         );
       }
-      if (costCurrency !== "BS" && costCurrency !== "USDT") {
-        return NextResponse.json(
-          { message: "Selecciona una moneda válida (Bs o USDT)" },
-          { status: 400 },
-        );
-      }
-      costInCents = Math.round(costAmount * 100);
-      if (costInCents <= 0) {
-        return NextResponse.json(
-          { message: "El costo debe ser mayor que 0" },
-          { status: 400 },
-        );
-      }
-      resolvedCurrency = costCurrency;
+      parsedCost = check.data;
+      costInCents = Math.round(parsedCost.amount * 100);
+      resolvedCurrency = parsedCost.currency;
     }
-
-    const shouldDeduct =
-      Boolean(deductFromBank) && costInCents !== null && resolvedCurrency !== null;
 
     const created = await prisma.$transaction(async (tx) => {
       const account = await tx.activeAccount.create({
@@ -124,29 +105,15 @@ export async function POST(req: Request) {
         },
       });
 
-      if (shouldDeduct && costInCents !== null && resolvedCurrency !== null) {
-        const updated = await tx.bankEarnings.updateMany({
-          where:
-            resolvedCurrency === "BS"
-              ? { userId, total: { gte: costInCents } }
-              : { userId, totalUsdt: { gte: costInCents } },
-          data:
-            resolvedCurrency === "BS"
-              ? { total: { decrement: costInCents } }
-              : { totalUsdt: { decrement: costInCents } },
-        });
-
-        if (updated.count === 0) {
-          throw new InsufficientFundsError(resolvedCurrency);
-        }
-
-        await tx.bankWithdrawal.create({
-          data: {
-            currency: resolvedCurrency,
-            amount: costInCents,
-            reason: `Compra de cuenta: ${serviceExists.serviceName} (${email})`,
+      if (parsedCost) {
+        await tx.cost.create({
+          data: buildCost(parsedCost, {
             userId,
-          },
+            activeAccountId: account.id,
+            serviceName: serviceExists.serviceName,
+            accountEmail: account.email,
+            note: "Compra de cuenta",
+          }),
         });
       }
 
@@ -165,9 +132,6 @@ export async function POST(req: Request) {
       { status: 201 },
     );
   } catch (error) {
-    if (error instanceof InsufficientFundsError) {
-      return NextResponse.json({ message: error.message }, { status: 400 });
-    }
     if (isUniqueViolation(error)) {
       return NextResponse.json(
         { message: "Ya existe una cuenta con ese correo" },

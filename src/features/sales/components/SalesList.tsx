@@ -51,13 +51,15 @@ export default function SalesList({
                     <SaleServiceName name={sale.serviceName} colors={colors} />
                   </span>
                 </div>
-                <span className="shrink-0 font-semibold">{bs(sale.netBs)}</span>
+                <span className="shrink-0 font-semibold">
+                  {bs(sale.grossBs)}
+                </span>
               </div>
               <div className="text-muted-foreground flex justify-between gap-3 text-xs">
                 <span className="truncate">
                   {saleDateTime(sale.soldAt)} · {SALE_KIND_LABEL[sale.kind]}
                 </span>
-                <span className="shrink-0">{usdt(sale.netUsdt)}</span>
+                <span className="shrink-0">{usdt(sale.grossUsdt)}</span>
               </div>
             </div>
             <div className="flex items-center justify-between gap-3">
@@ -67,8 +69,8 @@ export default function SalesList({
                   voided && struck,
                 )}
               >
-                Pagó {bs(sale.grossBs)} · {RATE_SOURCE_LABEL[sale.rateSource]}{" "}
-                {formatMoney(sale.rate)}
+                Tasa {RATE_SOURCE_LABEL[sale.rateSource]}{" "}
+                {formatMoney(sale.rate)} Bs/USDT
               </span>
               <span className="-mr-2 shrink-0">
                 <SaleVoidAction sale={sale} />

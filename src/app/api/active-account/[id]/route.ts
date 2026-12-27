@@ -4,16 +4,7 @@ import { requireUser } from "@/shared/lib/session";
 import { decryptSecret, encryptSecret } from "@/shared/lib/crypto";
 import { createActiveAccountSchema } from "@/features/streaming-services/schemas";
 import { isUniqueViolation } from "@/shared/lib/db-errors";
-
-class InsufficientFundsError extends Error {
-  constructor(currency: "BS" | "USDT") {
-    super(
-      currency === "BS"
-        ? "No tienes suficientes fondos en Bs"
-        : "No tienes suficientes fondos en USDT",
-    );
-  }
-}
+import { buildCost, costInputSchema } from "@/features/sales/server/costs";
 
 export async function PATCH(
   req: Request,
@@ -26,9 +17,7 @@ export async function PATCH(
 
     const body = await req.json();
 
-    // Allow partial updates
     const parsed = createActiveAccountSchema.partial().safeParse(body);
-
     if (!parsed.success) {
       return NextResponse.json({ message: "Datos inválidos" }, { status: 400 });
     }
@@ -49,7 +38,7 @@ export async function PATCH(
       );
     }
 
-    let nextServiceName = owned.service?.serviceName ?? "Sin servicio";
+    let nextServiceName = owned.service?.serviceName ?? null;
     if (parsed.data.serviceId) {
       const serviceExists = await prisma.service.findFirst({
         where: { id: parsed.data.serviceId, createdById: userId },
@@ -68,7 +57,9 @@ export async function PATCH(
     const {
       costAmount,
       costCurrency,
-      deductFromBank,
+      recordCost,
+      rate,
+      rateSource,
       expirationDate,
       password,
       ...restData
@@ -78,8 +69,7 @@ export async function PATCH(
       costAmount?: number | null;
       costCurrency?: "BS" | "USDT" | null;
     } = {};
-    let deductCents: number | null = null;
-    let deductCurrency: "BS" | "USDT" | null = null;
+    let parsedCost: ReturnType<typeof costInputSchema.parse> | null = null;
 
     if (costAmount === null) {
       costUpdate = { costAmount: null, costCurrency: null };
@@ -98,9 +88,21 @@ export async function PATCH(
         );
       }
       costUpdate = { costAmount: costInCents, costCurrency };
-      if (deductFromBank) {
-        deductCents = costInCents;
-        deductCurrency = costCurrency;
+
+      if (recordCost) {
+        const check = costInputSchema.safeParse({
+          amount: costAmount,
+          currency: costCurrency,
+          rate,
+          rateSource,
+        });
+        if (!check.success) {
+          return NextResponse.json(
+            { message: "Tasa de cambio inválida para registrar el costo" },
+            { status: 400 },
+          );
+        }
+        parsedCost = check.data;
       }
     }
 
@@ -121,29 +123,15 @@ export async function PATCH(
         data: dataToUpdate,
       });
 
-      if (deductCents !== null && deductCurrency !== null) {
-        const updated = await tx.bankEarnings.updateMany({
-          where:
-            deductCurrency === "BS"
-              ? { userId, total: { gte: deductCents } }
-              : { userId, totalUsdt: { gte: deductCents } },
-          data:
-            deductCurrency === "BS"
-              ? { total: { decrement: deductCents } }
-              : { totalUsdt: { decrement: deductCents } },
-        });
-
-        if (updated.count === 0) {
-          throw new InsufficientFundsError(deductCurrency);
-        }
-
-        await tx.bankWithdrawal.create({
-          data: {
-            currency: deductCurrency,
-            amount: deductCents,
-            reason: `Costo de cuenta: ${nextServiceName} (${account.email})`,
+      if (parsedCost) {
+        await tx.cost.create({
+          data: buildCost(parsedCost, {
             userId,
-          },
+            activeAccountId: account.id,
+            serviceName: nextServiceName,
+            accountEmail: account.email,
+            note: "Renovación de cuenta",
+          }),
         });
       }
 
@@ -155,9 +143,6 @@ export async function PATCH(
       password: decryptSecret(updatedAccount.password),
     });
   } catch (error) {
-    if (error instanceof InsufficientFundsError) {
-      return NextResponse.json({ message: error.message }, { status: 400 });
-    }
     if (isUniqueViolation(error)) {
       return NextResponse.json(
         { message: "Ya existe una cuenta con ese correo" },

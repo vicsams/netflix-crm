@@ -25,10 +25,13 @@ import { getErrorMessage } from "@/shared/lib/errors";
 import { fetchServices } from "@/features/streaming-services/services/service-management/services";
 import type { ServiceProps } from "@/features/streaming-services/types/service";
 import SalesList from "@/features/sales/components/SalesList";
+import CostsList from "@/features/sales/components/CostsList";
+import CreateCostDialog from "@/features/sales/components/CreateCostDialog";
 import {
   salesColumns,
   type ServiceColors,
 } from "@/features/sales/components/table/columns";
+import { costColumns } from "@/features/sales/components/table/costColumns";
 import {
   currentMonth,
   monthLabel,
@@ -36,14 +39,17 @@ import {
 } from "@/features/sales/lib/month";
 import {
   bs,
+  costTotalsOf,
+  costsCsv,
   downloadCsv,
   salesCsv,
   totalsOf,
   usdt,
 } from "@/features/sales/lib/sales";
-import { fetchSales } from "@/features/sales/services/sales";
+import { useMonthlyFinances } from "@/features/sales/hooks/useMonthlyFinances";
 
 const ALL_SERVICES = "ALL";
+type FinanceView = "SALES" | "COSTS";
 
 function Tile({
   label,
@@ -69,20 +75,17 @@ export default function SalesSection() {
   const isMobile = useIsMobile();
   const thisMonth = currentMonth();
   const [month, setMonth] = useState(thisMonth);
+  const [view, setView] = useState<FinanceView>("SALES");
   const [service, setService] = useState(ALL_SERVICES);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const sales = useQuery({
-    queryKey: ["sales", month],
-    queryFn: () => fetchSales(month),
-  });
+  const { salesQuery, costsQuery, isLoading } = useMonthlyFinances(month);
 
   const services = useQuery<ServiceProps[]>({
     queryKey: ["services"],
     queryFn: fetchServices,
   });
 
-  // Current colors by name: sales keep only the name of their service
   const colors = useMemo<ServiceColors>(
     () =>
       new Map(
@@ -94,49 +97,119 @@ export default function SalesSection() {
     [services.data],
   );
 
-  const columns = useMemo(() => salesColumns(colors), [colors]);
+  const saleTableColumns = useMemo(() => salesColumns(colors), [colors]);
+  const costTableColumns = useMemo(() => costColumns(colors), [colors]);
 
-  const rows = useMemo(() => sales.data?.rows ?? [], [sales.data]);
-
-  const serviceNames = useMemo(
-    () =>
-      [...new Set(rows.map((row) => row.serviceName))].sort((a, b) =>
-        a.localeCompare(b, "es"),
-      ),
-    [rows],
+  const saleRows = useMemo(
+    () => salesQuery.data?.rows ?? [],
+    [salesQuery.data],
+  );
+  const costRows = useMemo(
+    () => costsQuery.data?.rows ?? [],
+    [costsQuery.data],
   );
 
-  // A service picked in another month may not be in this one's list
+  const serviceNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const row of saleRows) names.add(row.serviceName);
+    for (const row of costRows) {
+      if (row.serviceName) names.add(row.serviceName);
+    }
+    return [...names].sort((a, b) => a.localeCompare(b, "es"));
+  }, [saleRows, costRows]);
+
   const activeService = serviceNames.includes(service) ? service : ALL_SERVICES;
   const normalizedTerm = searchTerm.trim().toLowerCase();
 
-  const filteredRows = useMemo(
+  const filteredSales = useMemo(
     () =>
-      rows.filter(
+      saleRows.filter(
         (row) =>
           (activeService === ALL_SERVICES ||
             row.serviceName === activeService) &&
           (!normalizedTerm ||
             row.clientName.toLowerCase().includes(normalizedTerm)),
       ),
-    [rows, activeService, normalizedTerm],
+    [saleRows, activeService, normalizedTerm],
   );
 
-  const totals = useMemo(() => totalsOf(filteredRows), [filteredRows]);
+  const filteredCosts = useMemo(
+    () =>
+      costRows.filter((row) => {
+        const matchesService =
+          activeService === ALL_SERVICES || row.serviceName === activeService;
+        if (!matchesService) return false;
+        if (!normalizedTerm) return true;
+        const haystack = [row.note, row.accountEmail, row.serviceName]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(normalizedTerm);
+      }),
+    [costRows, activeService, normalizedTerm],
+  );
+
+  const salesTotals = useMemo(() => totalsOf(filteredSales), [filteredSales]);
+  const costsTotals = useMemo(
+    () => costTotalsOf(filteredCosts),
+    [filteredCosts],
+  );
+
+  const profitBs = salesTotals.grossBs - costsTotals.amountBs;
+  const profitUsdt = salesTotals.grossUsdt - costsTotals.amountUsdt;
+  const marginPercent =
+    salesTotals.grossUsdt > 0
+      ? Math.round((profitUsdt / salesTotals.grossUsdt) * 100)
+      : null;
+
+  const profitDetail =
+    profitUsdt < 0
+      ? `${usdt(profitUsdt)} · Por cubrir`
+      : marginPercent !== null && costsTotals.amountUsdt > 0
+        ? `${usdt(profitUsdt)} · Margen ${marginPercent}%`
+        : usdt(profitUsdt);
+
   const filtered = activeService !== ALL_SERVICES || !!normalizedTerm;
-  const emptyMessage = filtered
-    ? "No hay ventas para los filtros seleccionados"
-    : `Sin ventas en ${monthLabel(month, false)}`;
+
+  const activeRowsCount =
+    view === "SALES" ? filteredSales.length : filteredCosts.length;
+  const emptyMessage =
+    view === "SALES"
+      ? filtered
+        ? "No hay ventas para los filtros seleccionados"
+        : `Sin ventas en ${monthLabel(month, false)}`
+      : filtered
+        ? "No hay costos para los filtros seleccionados"
+        : `Sin costos registrados en ${monthLabel(month, false)}`;
 
   function exportCsv() {
-    downloadCsv(`ventas-${month}.csv`, salesCsv(filteredRows));
+    if (view === "SALES") {
+      downloadCsv(`ventas-${month}.csv`, salesCsv(filteredSales));
+    } else {
+      downloadCsv(`costos-${month}.csv`, costsCsv(filteredCosts));
+    }
   }
+
+  const activeQueryError =
+    view === "SALES"
+      ? salesQuery.isError
+        ? getErrorMessage(salesQuery.error, "No se pudieron cargar las ventas")
+        : null
+      : costsQuery.isError
+        ? getErrorMessage(costsQuery.error, "No se pudieron cargar los costos")
+        : null;
+
+  const activeViewLoading =
+    view === "SALES" ? salesQuery.isLoading : costsQuery.isLoading;
 
   return (
     <Card className="col-span-4 gap-0 py-0 pb-0! max-sm:col-span-1">
       <CardHeader className="gap-0 py-4 shadow-md max-sm:px-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-lg font-bold">Ventas</CardTitle>
+          <div className="flex items-center gap-3">
+            <CardTitle className="text-lg font-bold">Finanzas</CardTitle>
+            <CreateCostDialog />
+          </div>
           <div className="flex items-center gap-1">
             <Button
               type="button"
@@ -145,7 +218,7 @@ export default function SalesSection() {
               aria-label="Mes anterior"
               onClick={() => setMonth(shiftMonth(month, -1))}
             >
-              <ChevronLeft />
+              <ChevronLeft aria-hidden="true" />
             </Button>
             <span className="w-32 text-center text-sm font-medium">
               {monthLabel(month)}
@@ -158,41 +231,84 @@ export default function SalesSection() {
               disabled={month >= thisMonth}
               onClick={() => setMonth(shiftMonth(month, 1))}
             >
-              <ChevronRight />
+              <ChevronRight aria-hidden="true" />
             </Button>
           </div>
         </div>
 
         <div className="mt-4 grid grid-cols-4 gap-3 max-lg:grid-cols-2">
-          {sales.isLoading ? (
+          {isLoading ? (
             Array.from({ length: 4 }).map((_, index) => (
               <Skeleton
-                key={`sales-tile-skeleton-${index}`}
+                key={`finance-tile-skeleton-${index}`}
                 className="h-19 w-full rounded-lg"
               />
             ))
           ) : (
             <>
               <Tile
-                label="Ventas"
-                value={bs(totals.grossBs)}
-                detail={usdt(totals.grossUsdt)}
+                label="Ventas totales"
+                value={bs(salesTotals.grossBs)}
+                detail={usdt(salesTotals.grossUsdt)}
               />
-              <Tile label="Costo proveedor" value={bs(totals.supplierBs)} />
               <Tile
-                label="Ganancia"
-                value={bs(totals.netBs)}
-                detail={usdt(totals.netUsdt)}
+                label="Costos"
+                value={bs(costsTotals.amountBs)}
+                detail={`${usdt(costsTotals.amountUsdt)} · ${costsTotals.count} ${
+                  costsTotals.count === 1 ? "costo" : "costos"
+                }`}
               />
-              <Tile label="Número de ventas" value={String(totals.count)} />
+              <Tile
+                label="Ganancia neta"
+                value={bs(profitBs)}
+                detail={profitDetail}
+              />
+              <Tile
+                label="Número de ventas"
+                value={String(salesTotals.count)}
+                detail={`${salesTotals.newCount} ${
+                  salesTotals.newCount === 1 ? "nueva" : "nuevas"
+                } · ${salesTotals.renewalCount} ${
+                  salesTotals.renewalCount === 1
+                    ? "renovación"
+                    : "renovaciones"
+                }`}
+              />
             </>
           )}
         </div>
 
         <search
-          aria-label="Filtrar ventas"
+          aria-label="Filtrar finanzas"
           className="mt-4 flex flex-wrap items-center gap-2"
         >
+          <div
+            role="group"
+            aria-label="Ver ventas o costos"
+            className="bg-muted inline-flex rounded-lg p-1"
+          >
+            <Button
+              type="button"
+              size="sm"
+              variant={view === "SALES" ? "default" : "ghost"}
+              aria-pressed={view === "SALES"}
+              onClick={() => setView("SALES")}
+              className="h-7 px-3 text-xs"
+            >
+              Ventas ({salesTotals.count})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={view === "COSTS" ? "default" : "ghost"}
+              aria-pressed={view === "COSTS"}
+              onClick={() => setView("COSTS")}
+              className="h-7 px-3 text-xs"
+            >
+              Costos ({costsTotals.count})
+            </Button>
+          </div>
+
           <Select value={activeService} onValueChange={setService}>
             <SelectTrigger
               aria-label="Filtrar por servicio"
@@ -209,6 +325,7 @@ export default function SalesSection() {
               ))}
             </SelectContent>
           </Select>
+
           <div className="relative w-72 max-sm:order-last max-sm:w-full">
             <Search
               aria-hidden="true"
@@ -219,10 +336,16 @@ export default function SalesSection() {
               enterKeyHint="search"
               autoCorrect="off"
               spellCheck={false}
-              aria-label="Buscar cliente"
+              aria-label={
+                view === "SALES" ? "Buscar cliente" : "Buscar concepto o cuenta"
+              }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar cliente"
+              placeholder={
+                view === "SALES"
+                  ? "Buscar cliente"
+                  : "Buscar concepto o cuenta"
+              }
               className="px-9"
             />
             {searchTerm && (
@@ -236,11 +359,12 @@ export default function SalesSection() {
               </button>
             )}
           </div>
+
           <Button
             type="button"
             variant="outline"
             className="ml-auto max-sm:ml-0"
-            disabled={filteredRows.length === 0}
+            disabled={activeRowsCount === 0}
             onClick={exportCsv}
           >
             <Download aria-hidden="true" />
@@ -250,11 +374,11 @@ export default function SalesSection() {
       </CardHeader>
 
       <CardContent className="px-0">
-        {sales.isLoading ? (
+        {activeViewLoading ? (
           <div className="divide-y border-t">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
-                key={`sales-row-skeleton-${index}`}
+                key={`finance-row-skeleton-${index}`}
                 className="flex items-center justify-between gap-3 px-4 py-3"
               >
                 <div className="space-y-1.5">
@@ -265,22 +389,42 @@ export default function SalesSection() {
               </div>
             ))}
           </div>
-        ) : sales.isError ? (
-          <div className="text-destructive border-t px-6 py-4">
-            {getErrorMessage(sales.error, "No se pudieron cargar las ventas")}
+        ) : activeQueryError ? (
+          <div role="alert" className="text-destructive border-t px-6 py-4">
+            {activeQueryError}
           </div>
+        ) : view === "SALES" ? (
+          isMobile ? (
+            <SalesList
+              data={filteredSales}
+              colors={colors}
+              emptyMessage={emptyMessage}
+            />
+          ) : (
+            <DataTable
+              columns={saleTableColumns}
+              data={filteredSales}
+              emptyMessage={emptyMessage}
+              ariaLabel="Ventas"
+              getRowClassName={(row) =>
+                row.voidedAt
+                  ? "text-muted-foreground [&>td:not(:last-child)]:line-through [&>td:not(:last-child)]:opacity-60"
+                  : ""
+              }
+            />
+          )
         ) : isMobile ? (
-          <SalesList
-            data={filteredRows}
+          <CostsList
+            data={filteredCosts}
             colors={colors}
             emptyMessage={emptyMessage}
           />
         ) : (
           <DataTable
-            columns={columns}
-            data={filteredRows}
+            columns={costTableColumns}
+            data={filteredCosts}
             emptyMessage={emptyMessage}
-            ariaLabel="Ventas"
+            ariaLabel="Costos"
             getRowClassName={(row) =>
               row.voidedAt
                 ? "text-muted-foreground [&>td:not(:last-child)]:line-through [&>td:not(:last-child)]:opacity-60"

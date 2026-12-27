@@ -141,8 +141,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // A sale is recorded when the dialog sent how it priced it; its profit
-    // (computed here) is what the subscription stores and the bank receives
+    // A sale is recorded when the dialog sent how it priced it
     const saleInput = parseSaleInput(body.sale);
     if (saleInput === "invalid") {
       return NextResponse.json(
@@ -151,9 +150,7 @@ export async function POST(req: Request) {
       );
     }
     const recordsSale = saleInput !== null && saleInput.grossBs > 0;
-    const netAmount = recordsSale
-      ? Math.max(saleInput.grossBs - saleInput.supplierBs, 0)
-      : actualAmount;
+    const grossAmount = recordsSale ? saleInput.grossBs : actualAmount;
 
     const created = await prisma.$transaction(async (tx) => {
       const subscription = await tx.subscription.create({
@@ -164,7 +161,7 @@ export async function POST(req: Request) {
           screenId,
           expirationDate:
             providedExpiration ?? accountExists.expirationDate ?? null,
-          amount: netAmount,
+          amount: grossAmount,
           status: status as ClientStatusEnum,
           userId,
         },
@@ -190,12 +187,6 @@ export async function POST(req: Request) {
           }),
         });
       }
-
-      await tx.bankEarnings.upsert({
-        where: { userId },
-        update: { total: { increment: netAmount ?? 0 } },
-        create: { userId, total: netAmount ?? 0 },
-      });
 
       return subscription;
     });

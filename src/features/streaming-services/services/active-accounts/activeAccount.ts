@@ -11,7 +11,8 @@ export async function createActiveAccount(data: {
   expirationDate: string;
   costAmount?: number | null;
   costCurrency?: AccountCostCurrency | null;
-  deductFromBank?: boolean;
+  rate?: number;
+  rateSource?: "BINANCE" | "CUSTOM";
 }) {
   const response = await axiosInstance.post("/active-account", data);
   return response.data;
@@ -31,7 +32,9 @@ export async function updateActiveAccount(
     expirationDate?: string;
     costAmount?: number | null;
     costCurrency?: AccountCostCurrency | null;
-    deductFromBank?: boolean;
+    recordCost?: boolean;
+    rate?: number;
+    rateSource?: "BINANCE" | "CUSTOM";
   },
 ) {
   const response = await axiosInstance.patch(`/active-account/${id}`, data);

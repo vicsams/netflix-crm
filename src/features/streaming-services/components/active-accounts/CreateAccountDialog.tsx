@@ -7,10 +7,10 @@ import useOnOpen from "@/shared/hooks/useOnOpen";
 import { refreshAfterChange } from "@/shared/lib/refresh";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
+import { formatMoney } from "@/shared/lib/money";
+import { useBinancePrice } from "@/shared/context/BinancePriceContext";
 import { createActiveAccount } from "@/features/streaming-services/services/active-accounts/activeAccount";
 import { fetchServices } from "@/features/streaming-services/services/service-management/services";
-import { fetchBankEarnings } from "@/features/bank-funds/services/bankEarnings";
-import { formatMoney } from "@/shared/lib/money";
 import type { ServiceProps } from "@/features/streaming-services/types/service";
 import type {
   AccountCostCurrency,
@@ -56,8 +56,10 @@ export default function CreateAccountDialog() {
   const [includeCost, setIncludeCost] = useState(false);
   const [costAmount, setCostAmount] = useState<number | "">("");
   const [costCurrency, setCostCurrency] = useState<AccountCostCurrency>("USDT");
-  const [deductFromBank, setDeductFromBank] = useState(true);
+  const [rateSource, setRateSource] = useState<"BINANCE" | "CUSTOM">("BINANCE");
+  const [customRate, setCustomRate] = useState<number | "">("");
   const queryClient = useQueryClient();
+  const { price: binancePrice, isError: binanceFailed } = useBinancePrice();
 
   const {
     register,
@@ -80,27 +82,25 @@ export default function CreateAccountDialog() {
     queryFn: fetchServices,
   });
 
-  const bankQuery = useQuery({
-    queryKey: ["bankEarnings"],
-    queryFn: fetchBankEarnings,
-    enabled: open && includeCost,
-  });
+  const effectiveRate =
+    rateSource === "CUSTOM"
+      ? typeof customRate === "number" && customRate > 0
+        ? customRate
+        : null
+      : binancePrice;
 
-  const availableBalance = bankQuery.data
-    ? (costCurrency === "BS"
-        ? bankQuery.data.total
-        : bankQuery.data.totalUsdt) / 100
-    : null;
+  const waitingForRate = includeCost && !effectiveRate;
 
-  const exceedsBalance =
+  const equivalentPreview =
     includeCost &&
-    deductFromBank &&
     typeof costAmount === "number" &&
-    availableBalance !== null &&
-    Math.round(costAmount * 100) > Math.round(availableBalance * 100);
+    costAmount > 0 &&
+    effectiveRate
+      ? costCurrency === "USDT"
+        ? `${formatMoney(costAmount * effectiveRate)} Bs`
+        : `${formatMoney(costAmount / effectiveRate)} USDT`
+      : null;
 
-  // Start from a blank form each time it opens, so a cancelled attempt
-  // doesn't come back
   useOnOpen(open, () => {
     reset();
     setServerError(null);
@@ -108,17 +108,20 @@ export default function CreateAccountDialog() {
     setIncludeCost(false);
     setCostAmount("");
     setCostCurrency("USDT");
-    setDeductFromBank(true);
+    setRateSource(binanceFailed ? "CUSTOM" : "BINANCE");
+    setCustomRate("");
   });
 
   const mutation = useMutation({
     mutationFn: async (data: CreateAccountFormValues) => {
-      let expirationDate = new Date().toISOString();
-      if (date) {
-        expirationDate = date.toISOString();
-      }
+      const expirationDate = date
+        ? date.toISOString()
+        : new Date().toISOString();
       const hasCost =
-        includeCost && typeof costAmount === "number" && costAmount > 0;
+        includeCost &&
+        typeof costAmount === "number" &&
+        costAmount > 0 &&
+        effectiveRate !== null;
 
       return await createActiveAccount({
         email: data.email,
@@ -128,21 +131,19 @@ export default function CreateAccountDialog() {
         ...(hasCost && {
           costAmount,
           costCurrency,
-          deductFromBank,
+          rate: effectiveRate,
+          rateSource,
         }),
       });
     },
     onSuccess: () => {
-      const deducted =
-        includeCost &&
-        deductFromBank &&
-        typeof costAmount === "number" &&
-        costAmount > 0;
+      const recordedCost =
+        includeCost && typeof costAmount === "number" && costAmount > 0;
       toast.success(
-        deducted ? "Cuenta creada y costo descontado del saldo" : "Cuenta creada",
+        recordedCost ? "Cuenta y costo registrados" : "Cuenta creada",
       );
-      if (deducted) {
-        refreshAfterChange(queryClient, "account", "bank");
+      if (recordedCost) {
+        refreshAfterChange(queryClient, "account", "cost");
       } else {
         refreshAfterChange(queryClient, "account");
       }
@@ -152,7 +153,7 @@ export default function CreateAccountDialog() {
       setIncludeCost(false);
       setCostAmount("");
       setCostCurrency("USDT");
-      setDeductFromBank(true);
+      setCustomRate("");
       setOpen(false);
     },
     onError: (err: unknown) => {
@@ -167,15 +168,17 @@ export default function CreateAccountDialog() {
     }
     if (
       includeCost &&
-      (typeof costAmount !== "number" || !Number.isFinite(costAmount) || costAmount <= 0)
+      (typeof costAmount !== "number" ||
+        !Number.isFinite(costAmount) ||
+        costAmount <= 0)
     ) {
-      setServerError("Ingresa un costo mayor que 0 o desactiva la opción de costo");
+      setServerError(
+        "Ingresa un costo mayor que 0 o desactiva la opción de costo",
+      );
       return;
     }
-    if (exceedsBalance) {
-      setServerError(
-        `El costo supera tu saldo disponible en ${costCurrency === "BS" ? "Bs" : "USDT"}. Desmarca "Descontar del saldo" si la pagaste por fuera.`,
-      );
+    if (includeCost && !effectiveRate) {
+      setServerError("Ingresa una tasa de cambio válida para el costo");
       return;
     }
     setServerError(null);
@@ -337,14 +340,15 @@ export default function CreateAccountDialog() {
                       step="0.01"
                       min="0"
                       inputMode="decimal"
-                      aria-invalid={exceedsBalance}
                       value={costAmount}
                       onChange={(e) =>
                         setCostAmount(
                           e.target.value ? parseFloat(e.target.value) : "",
                         )
                       }
-                      placeholder={costCurrency === "USDT" ? "Ej: 8.00" : "Ej: 3500.00"}
+                      placeholder={
+                        costCurrency === "USDT" ? "Ej: 8.00" : "Ej: 3500.00"
+                      }
                     />
                   </div>
                   <div className="col-span-1">
@@ -369,34 +373,67 @@ export default function CreateAccountDialog() {
                   </div>
                 </div>
 
-                <label
-                  htmlFor={`${idPrefix}-deduct-bank`}
-                  className="flex cursor-pointer items-start gap-2 text-xs"
-                >
-                  <input
-                    id={`${idPrefix}-deduct-bank`}
-                    type="checkbox"
-                    checked={deductFromBank}
-                    onChange={(e) => setDeductFromBank(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 shrink-0 rounded"
-                  />
-                  <span className="text-muted-foreground">
-                    Descontar del saldo disponible{" "}
-                    {availableBalance !== null && (
-                      <strong className="text-foreground">
-                        ({formatMoney(availableBalance)}{" "}
-                        {costCurrency === "BS" ? "Bs" : "USDT"})
-                      </strong>
-                    )}{" "}
-                    y registrarlo en Retiros
-                  </span>
-                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <Label htmlFor={`${idPrefix}-rate-source`}>
+                      Modo de tasa
+                    </Label>
+                    <Select
+                      value={rateSource}
+                      onValueChange={(val) =>
+                        setRateSource(val as "BINANCE" | "CUSTOM")
+                      }
+                    >
+                      <SelectTrigger
+                        id={`${idPrefix}-rate-source`}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="BINANCE">Usar Binance</SelectItem>
+                        <SelectItem value="CUSTOM">Tasa manual</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {rateSource === "CUSTOM" && (
+                    <div>
+                      <Label htmlFor={`${idPrefix}-custom-rate`}>
+                        Tasa (Bs/USDT)
+                      </Label>
+                      <Input
+                        id={`${idPrefix}-custom-rate`}
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        inputMode="decimal"
+                        value={customRate}
+                        onChange={(e) =>
+                          setCustomRate(
+                            e.target.value ? parseFloat(e.target.value) : "",
+                          )
+                        }
+                        placeholder="Ej: 400.00"
+                      />
+                    </div>
+                  )}
+                </div>
 
-                {exceedsBalance && (
-                  <p className="text-destructive text-xs">
-                    El monto supera tu saldo disponible en{" "}
-                    {costCurrency === "BS" ? "Bs" : "USDT"}. Desmarca la opción
-                    si pagaste con dinero externo.
+                {equivalentPreview && (
+                  <p className="text-muted-foreground text-xs">
+                    Equivale a{" "}
+                    <strong className="text-foreground">
+                      {equivalentPreview}
+                    </strong>{" "}
+                    (tasa {formatMoney(effectiveRate!)} Bs/USDT)
+                  </p>
+                )}
+
+                {waitingForRate && rateSource === "BINANCE" && (
+                  <p className="text-muted-foreground text-xs">
+                    {binanceFailed
+                      ? "No se pudo cargar la tasa de Binance. Elige Tasa manual."
+                      : "Cargando tasa de Binance…"}
                   </p>
                 )}
               </div>
@@ -422,7 +459,10 @@ export default function CreateAccountDialog() {
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={isSubmitting || mutation.isPending}>
+            <Button
+              type="submit"
+              disabled={isSubmitting || mutation.isPending || waitingForRate}
+            >
               {mutation.isPending ? (
                 <>
                   <Spinner />

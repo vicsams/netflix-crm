@@ -12,8 +12,9 @@ and the income earned in Bs and USDT.
 - **Subscriptions**: link a client to a profile, track expiration and renewals,
   and message the client on WhatsApp
 - **Clients**: customer list with phone numbers
-- **Bank**: income balance in Bs and USDT, conversion using the live Binance P2P
-  USDT/VES rate, and a withdrawals log
+- **Finances**: monthly gross sales, account/business costs in Bs and USDT
+  (frozen at the live Binance P2P USDT/VES or custom rate), net profit, voiding,
+  and CSV export
 - **Auth**: sign up with email verification and password reset (better-auth + Nodemailer/Gmail)
 
 All data is scoped to the signed-in user: two accounts never see each other's data.

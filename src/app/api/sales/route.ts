@@ -4,8 +4,8 @@ import { requireUser } from "@/shared/lib/session";
 import { currentMonth, isMonth, monthRange } from "@/features/sales/lib/month";
 
 // The user's sales for one month (?month=YYYY-MM, default: this month), in
-// Venezuela time, with the month's totals. Voided sales are listed but not
-// counted
+// Venezuela time, with the month's gross totals. Voided sales are listed but
+// not counted
 export async function GET(req: Request) {
   try {
     const { userId, response } = await requireUser(req);
@@ -28,20 +28,21 @@ export async function GET(req: Request) {
 
     const totals = {
       count: 0,
+      newCount: 0,
+      renewalCount: 0,
       grossBs: 0,
-      supplierBs: 0,
-      netBs: 0,
       grossUsdt: 0,
-      netUsdt: 0,
     };
     for (const sale of sales) {
       if (sale.voidedAt) continue;
       totals.count += 1;
+      if (sale.kind === "RENEWAL") {
+        totals.renewalCount += 1;
+      } else {
+        totals.newCount += 1;
+      }
       totals.grossBs += sale.grossBs;
-      totals.supplierBs += sale.supplierBs;
-      totals.netBs += sale.netBs;
       totals.grossUsdt += sale.grossUsdt;
-      totals.netUsdt += sale.netUsdt;
     }
 
     return NextResponse.json({
