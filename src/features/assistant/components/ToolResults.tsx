@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import type { InferToolOutput } from "ai";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -14,8 +15,12 @@ import { Button } from "@/shared/components/ui/button";
 import { StatusBadge } from "@/features/subscriptions/components/table/columns";
 import { formatShortDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
+export { TOOL_LABELS } from "@/features/assistant/lib/tool-meta";
 // Type-only: the tools run on the server
-import type { AssistantTools } from "@/features/assistant/server/tools";
+import type {
+  AgentActionResult,
+  AssistantTools,
+} from "@/features/assistant/server/tools";
 
 type Output<NAME extends keyof AssistantTools> = InferToolOutput<
   AssistantTools[NAME]
@@ -381,16 +386,46 @@ function CostsResult({ output }: { output: Output<"listarCostos"> }) {
   );
 }
 
-export const TOOL_LABELS: Record<keyof AssistantTools, string> = {
-  buscarSuscripciones: "Consultando suscripciones…",
-  listarClientes: "Consultando clientes…",
-  listarCuentas: "Consultando cuentas…",
-  listarServicios: "Consultando servicios…",
-  resumenGanancias: "Calculando finanzas…",
-  listarCostos: "Consultando costos…",
-};
+function ActionReceiptCard({ output }: { output: AgentActionResult }) {
+  return (
+    <div
+      className={`space-y-1.5 rounded-lg border px-3 py-2.5 text-xs ${
+        output.ok
+          ? "border-emerald-500/35 bg-emerald-500/10"
+          : "border-amber-500/40 bg-amber-500/10"
+      }`}
+    >
+      <div className="flex items-start gap-2">
+        {output.ok ? (
+          <CheckCircle2
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-emerald-400"
+          />
+        ) : (
+          <AlertTriangle
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-amber-400"
+          />
+        )}
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-foreground font-semibold">{output.action}</p>
+          <p className="text-foreground/90 whitespace-pre-wrap">
+            {output.summary}
+          </p>
+          {output.details && output.details.length > 0 && (
+            <ul className="text-muted-foreground space-y-0.5 pt-0.5">
+              {output.details.map((line, i) => (
+                <li key={i}>• {line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
-// Renders a finished tool call as its table
+// Renders a finished tool call as its table or action receipt
 export function ToolResult({
   name,
   output,
@@ -413,7 +448,16 @@ export function ToolResult({
       return <EarningsResult output={output as Output<"resumenGanancias">} />;
     case "listarCostos":
       return <CostsResult output={output as Output<"listarCostos">} />;
-    default:
+    default: {
+      if (
+        output &&
+        typeof output === "object" &&
+        "ok" in output &&
+        "summary" in output
+      ) {
+        return <ActionReceiptCard output={output as AgentActionResult} />;
+      }
       return null;
+    }
   }
 }

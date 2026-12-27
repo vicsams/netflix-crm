@@ -105,6 +105,73 @@ export async function saveAssistantMessage(
   });
 }
 
+export type ClientApprovalDecision = {
+  approvalId: string;
+  approved: boolean;
+  reason?: string;
+};
+
+// Applies user approval decisions directly onto the server-persisted assistant
+// message so the client can never tamper with tool inputs or HMAC signatures
+export async function applyApprovalResponses(
+  chatId: string,
+  messageId: string,
+  approvals: ClientApprovalDecision[],
+): Promise<boolean> {
+  if (approvals.length === 0) return false;
+
+  const stored = await prisma.chatMessage.findFirst({
+    where: { id: messageId, chatId, role: "assistant" },
+    select: { id: true, parts: true },
+  });
+  if (!stored || !Array.isArray(stored.parts)) return false;
+
+  const byId = new Map(approvals.map((a) => [a.approvalId, a]));
+  let matched = 0;
+
+  const updatedParts = (stored.parts as Record<string, unknown>[]).map(
+    (part) => {
+      if (
+        typeof part !== "object" ||
+        part === null ||
+        part.state !== "approval-requested" ||
+        typeof part.approval !== "object" ||
+        part.approval === null
+      ) {
+        return part;
+      }
+
+      const approval = part.approval as Record<string, unknown>;
+      const approvalId =
+        typeof approval.id === "string" ? approval.id : undefined;
+      if (!approvalId) return part;
+
+      const decision = byId.get(approvalId);
+      if (!decision) return part;
+
+      matched += 1;
+      return {
+        ...part,
+        state: "approval-responded",
+        approval: {
+          ...approval,
+          approved: decision.approved,
+          ...(decision.reason ? { reason: decision.reason } : {}),
+        },
+      };
+    },
+  );
+
+  if (matched === 0) return false;
+
+  await prisma.chatMessage.update({
+    where: { id: stored.id },
+    data: { parts: updatedParts as unknown as Prisma.InputJsonValue },
+  });
+
+  return true;
+}
+
 export async function isOverHourlyLimit(userId: string) {
   const sent = await prisma.chatMessage.count({
     where: {

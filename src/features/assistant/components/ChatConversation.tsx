@@ -2,27 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import {
+  DefaultChatTransport,
+  isToolUIPart,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+} from "ai";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
 import MessageParts from "@/features/assistant/components/MessageParts";
+import { TOOL_CHANGED_RECORDS } from "@/features/assistant/lib/tool-meta";
+import {
+  refreshAfterChange,
+  type ChangedRecord,
+} from "@/shared/lib/refresh";
 import type { AssistantUIMessage } from "@/features/assistant/types/assistant";
 
 const STARTER_PROMPTS = [
-  "Clientes con suscripción de Netflix",
   "¿Qué suscripciones vencen esta semana?",
   "Cuentas con pantallas libres",
   "¿Cuánto vendí y gané este mes?",
-  "Costos registrados este mes",
+  "Crea un cliente nuevo",
+  "Renueva una suscripción por 1 mes",
 ];
 
 const MAX_MESSAGE_LENGTH = 1000;
 
-// The API answers errors as JSON ({ message }) before streaming starts, and
-// as a plain message once streaming; show either in Spanish
 function readError(error: Error) {
   try {
     const parsed = JSON.parse(error.message) as { message?: unknown };
@@ -40,33 +47,92 @@ export default function ChatConversation({
 }: {
   chatId: string;
   initialMessages: AssistantUIMessage[];
-  // Called when a new chat sends its first message (it is saved from then on)
   onFirstMessage?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Only the new message travels; the server loads the rest of the history
+  // Sends either the latest user text message or only the user's approval
+  // decisions for a server-persisted assistant message
   const [transport] = useState(
     () =>
       new DefaultChatTransport<AssistantUIMessage>({
         api: "/api/chat",
-        prepareSendMessagesRequest: ({ id, messages }) => ({
-          body: { id, message: messages.at(-1) },
-        }),
+        prepareSendMessagesRequest: ({ id, messages }) => {
+          const last = messages.at(-1);
+          if (last?.role === "assistant") {
+            const approvals = last.parts.flatMap((part) => {
+              if (
+                isToolUIPart(part) &&
+                part.state === "approval-responded" &&
+                part.approval &&
+                typeof part.approval.approved === "boolean"
+              ) {
+                return [
+                  {
+                    approvalId: part.approval.id,
+                    approved: part.approval.approved,
+                    ...(part.approval.reason
+                      ? { reason: part.approval.reason }
+                      : {}),
+                  },
+                ];
+              }
+              return [];
+            });
+
+            if (approvals.length > 0) {
+              return {
+                body: {
+                  id,
+                  approvalContinuation: {
+                    messageId: last.id,
+                    approvals,
+                  },
+                },
+              };
+            }
+          }
+
+          return { body: { id, message: last } };
+        },
       }),
   );
 
-  const { messages, sendMessage, status, stop, error, regenerate } =
-    useChat<AssistantUIMessage>({
-      id: chatId,
-      messages: initialMessages,
-      transport,
-      // The chat now exists (or moved to the top) in the history
-      onFinish: () =>
-        queryClient.invalidateQueries({ queryKey: ["assistantChats"] }),
-    });
+  const {
+    messages,
+    sendMessage,
+    addToolApprovalResponse,
+    status,
+    stop,
+    error,
+    regenerate,
+  } = useChat<AssistantUIMessage>({
+    id: chatId,
+    messages: initialMessages,
+    transport,
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+    onFinish: ({ message }) => {
+      queryClient.invalidateQueries({ queryKey: ["assistantChats"] });
+
+      // Refresh any dashboard tables/cards affected by completed write tools
+      const changed = new Set<ChangedRecord>();
+      for (const part of message.parts) {
+        if (!isToolUIPart(part) || part.state !== "output-available") continue;
+        const toolName = part.type.replace(/^tool-/, "");
+        const output = part.output as { ok?: boolean } | null | undefined;
+        if (output && output.ok === false) continue;
+        const records = TOOL_CHANGED_RECORDS[toolName];
+        if (records) {
+          for (const record of records) changed.add(record);
+        }
+      }
+      if (changed.size > 0) {
+        void refreshAfterChange(queryClient, ...changed);
+      }
+    },
+  });
 
   const busy = status === "submitted" || status === "streaming";
 
@@ -88,8 +154,10 @@ export default function ChatConversation({
         {messages.length === 0 && (
           <div className="flex flex-1 flex-col justify-end gap-3">
             <p className="text-muted-foreground text-sm">
-              Pregúntame sobre tus clientes, suscripciones, cuentas o ganancias.
-              Solo puedo consultar datos, no modificarlos.
+              Pregúntame sobre tus datos o pídeme ejecutar acciones en el panel
+              (crear/editar clientes, servicios, suscripciones, renovaciones y
+              finanzas). Siempre te pediré confirmación antes de acciones
+              financieras o destructivas.
             </p>
             <div className="flex flex-wrap gap-2">
               {STARTER_PROMPTS.map((prompt) => (
@@ -109,7 +177,12 @@ export default function ChatConversation({
         )}
 
         {messages.map((message) => (
-          <MessageParts key={message.id} message={message} />
+          <MessageParts
+            key={message.id}
+            message={message}
+            busy={busy}
+            onApprovalResponse={addToolApprovalResponse}
+          />
         ))}
 
         {status === "submitted" && (
@@ -150,7 +223,6 @@ export default function ChatConversation({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            // Enter sends, Shift+Enter adds a line
             if (
               e.key === "Enter" &&
               !e.shiftKey &&
@@ -160,7 +232,7 @@ export default function ChatConversation({
               send(input);
             }
           }}
-          placeholder="Pregunta sobre tus datos…"
+          placeholder="Pregunta o indica una acción…"
           aria-label="Mensaje para el asistente"
           enterKeyHint="send"
           maxLength={MAX_MESSAGE_LENGTH}

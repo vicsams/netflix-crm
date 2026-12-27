@@ -1,4 +1,4 @@
-import { tool } from "ai";
+import { tool, type ToolApprovalConfiguration } from "ai";
 import * as z from "zod";
 import {
   addDays,
@@ -9,8 +9,23 @@ import {
   startOfMonth,
 } from "date-fns";
 import prisma from "@/shared/lib/db";
+import { isUniqueViolation } from "@/shared/lib/db-errors";
 import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { currentMonth, dayOf, dayStart } from "@/features/sales/lib/month";
+import {
+  defaultServiceColors,
+  resolveClient,
+  resolveService,
+} from "@/features/assistant/server/resolvers";
+
+export type AgentActionResult = {
+  ok: boolean;
+  action: string;
+  summary: string;
+  details?: string[];
+  candidates?: string[];
+  recordId?: string;
+};
 
 // Read-only CRM queries the assistant can call. Every query is scoped to the
 // signed-in user (userId comes from the request, never from the model) and
@@ -214,8 +229,10 @@ export function createAssistantTools(userId: string) {
           mostradasEnTabla: output.rows.length,
           serviciosDisponibles: output.availableServices ?? null,
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
+            id: row.id,
             cliente: row.clientName,
             servicio: row.serviceName,
+            perfil: row.profileName,
             estado: STATUS_LABEL[row.status],
             vence: row.expirationDate?.slice(0, 10) ?? null,
             compra: row.purchaseDate.slice(0, 10),
@@ -308,6 +325,7 @@ export function createAssistantTools(userId: string) {
           total: output.total,
           mostradosEnTabla: output.rows.length,
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
+            id: row.id,
             cliente: row.clientName,
             suscripciones: row.subscriptionCount,
             vigentes: row.activeCount,
@@ -353,7 +371,9 @@ export function createAssistantTools(userId: string) {
             costCurrency: true,
             service: { select: { serviceName: true } },
             screens: {
+              orderBy: { profileName: "asc" },
               select: {
+                id: true,
                 profileName: true,
                 subscriptions: {
                   select: { status: true, expirationDate: true },
@@ -370,15 +390,16 @@ export function createAssistantTools(userId: string) {
 
         const rows = accounts
           .map((account) => {
+            const screensSummary = account.screens.map((screen) => ({
+              id: screen.id,
+              profileName: screen.profileName,
+              free: !screen.subscriptions.some(
+                (subscription) => getDerivedStatus(subscription) !== "EXPIRED",
+              ),
+            }));
             // A screen is taken while any of its subscriptions is still running
-            const freeProfiles = account.screens
-              .filter(
-                (screen) =>
-                  !screen.subscriptions.some(
-                    (subscription) =>
-                      getDerivedStatus(subscription) !== "EXPIRED",
-                  ),
-              )
+            const freeProfiles = screensSummary
+              .filter((screen) => screen.free)
               .map((screen) => screen.profileName);
             return {
               id: account.id,
@@ -391,6 +412,7 @@ export function createAssistantTools(userId: string) {
               screensUsed: account.screens.length - freeProfiles.length,
               screensFree: freeProfiles.length,
               freeProfiles,
+              screensSummary,
             };
           })
           .filter(
@@ -415,6 +437,7 @@ export function createAssistantTools(userId: string) {
           total: output.total,
           serviciosDisponibles: output.availableServices ?? null,
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
+            id: row.id,
             servicio: row.serviceName,
             vence: row.expirationDate.slice(0, 10),
             costo: row.costAmount,
@@ -422,6 +445,11 @@ export function createAssistantTools(userId: string) {
             pantallas: row.screensTotal,
             ocupadas: row.screensUsed,
             libres: row.screensFree,
+            perfiles: row.screensSummary.map((s) => ({
+              id: s.id,
+              nombre: s.profileName,
+              libre: s.free,
+            })),
           })),
         },
       }),
@@ -464,6 +492,7 @@ export function createAssistantTools(userId: string) {
       toModelOutput: ({ output }) => ({
         type: "json",
         value: output.rows.map((row) => ({
+          id: row.id,
           servicio: row.serviceName,
           precio: row.price,
           moneda: row.currency,
@@ -702,6 +731,7 @@ export function createAssistantTools(userId: string) {
           totalBs: output.totalBs,
           totalUsdt: output.totalUsdt,
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
+            id: row.id,
             fecha: row.incurredAt.slice(0, 10),
             concepto: row.note ?? "Costo",
             servicio: row.serviceName,
@@ -712,7 +742,427 @@ export function createAssistantTools(userId: string) {
         },
       }),
     }),
+
+    // =========================================================================
+    // FASE 1: CLIENTES Y SERVICIOS
+    // =========================================================================
+
+    crearCliente: tool({
+      description:
+        "Crea un nuevo cliente en el CRM con su nombre y número de teléfono.",
+      inputSchema: z.object({
+        nombre: z
+          .string()
+          .trim()
+          .min(1, "El nombre es obligatorio")
+          .max(40, "Máximo 40 caracteres")
+          .describe("Nombre del cliente."),
+        telefono: z
+          .string()
+          .trim()
+          .min(4, "El teléfono es obligatorio")
+          .describe("Teléfono del cliente (idealmente con código de país, ej. +58 414 1234567)."),
+      }),
+      execute: async ({ nombre, telefono }): Promise<AgentActionResult> => {
+        try {
+          const created = await prisma.client.create({
+            data: {
+              clientName: nombre.trim(),
+              phoneNumber: telefono.trim(),
+              userId,
+            },
+            select: { id: true, clientName: true, phoneNumber: true },
+          });
+          return {
+            ok: true,
+            action: "Cliente creado",
+            summary: `Se registró el cliente ${created.clientName}.`,
+            details: [`Teléfono: ${created.phoneNumber}`],
+            recordId: created.id,
+          };
+        } catch (error) {
+          if (isUniqueViolation(error)) {
+            return {
+              ok: false,
+              action: "No se pudo crear el cliente",
+              summary: "Ya existe un cliente registrado con ese número de teléfono.",
+            };
+          }
+          throw error;
+        }
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          clienteId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    editarCliente: tool({
+      description:
+        "Edita el nombre y/o teléfono de un cliente existente. Identifícalo por clienteId o nombreActual.",
+      inputSchema: z.object({
+        clienteId: z.string().optional().describe("ID interno del cliente."),
+        nombreActual: z
+          .string()
+          .optional()
+          .describe("Nombre actual del cliente si no tienes su ID."),
+        nuevoNombre: z
+          .string()
+          .trim()
+          .min(1)
+          .max(40)
+          .optional()
+          .describe("Nuevo nombre para el cliente."),
+        nuevoTelefono: z
+          .string()
+          .trim()
+          .min(4)
+          .optional()
+          .describe("Nuevo número de teléfono para el cliente."),
+      }),
+      execute: async ({
+        clienteId,
+        nombreActual,
+        nuevoNombre,
+        nuevoTelefono,
+      }): Promise<AgentActionResult> => {
+        if (!nuevoNombre && !nuevoTelefono) {
+          return {
+            ok: false,
+            action: "Sin cambios",
+            summary: "Debes indicar al menos un nuevo nombre o un nuevo teléfono.",
+          };
+        }
+
+        const resolved = await resolveClient(userId, {
+          clientId: clienteId,
+          clientName: nombreActual,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo editar el cliente",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        try {
+          const updated = await prisma.client.update({
+            where: { id: resolved.record.id },
+            data: {
+              ...(nuevoNombre && { clientName: nuevoNombre.trim() }),
+              ...(nuevoTelefono && { phoneNumber: nuevoTelefono.trim() }),
+            },
+            select: { id: true, clientName: true, phoneNumber: true },
+          });
+
+          const details: string[] = [];
+          if (nuevoNombre && nuevoNombre.trim() !== resolved.record.clientName) {
+            details.push(
+              `Nombre: ${resolved.record.clientName} → ${updated.clientName}`,
+            );
+          }
+          if (nuevoTelefono) {
+            details.push(`Teléfono actualizado: ${updated.phoneNumber}`);
+          }
+
+          return {
+            ok: true,
+            action: "Cliente actualizado",
+            summary: `Se actualizó el cliente ${updated.clientName}.`,
+            details,
+            recordId: updated.id,
+          };
+        } catch (error) {
+          if (isUniqueViolation(error)) {
+            return {
+              ok: false,
+              action: "No se pudo editar el cliente",
+              summary: "Ya existe otro cliente con ese número de teléfono.",
+            };
+          }
+          throw error;
+        }
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          clienteId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    eliminarCliente: tool({
+      description:
+        "Elimina permanentemente un cliente y sus suscripciones asociadas. Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        clienteId: z.string().optional().describe("ID interno del cliente."),
+        nombre: z
+          .string()
+          .optional()
+          .describe("Nombre del cliente si no tienes su ID."),
+      }),
+      execute: async ({ clienteId, nombre }): Promise<AgentActionResult> => {
+        const resolved = await resolveClient(userId, {
+          clientId: clienteId,
+          clientName: nombre,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo eliminar el cliente",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        await prisma.client.delete({ where: { id: resolved.record.id } });
+        return {
+          ok: true,
+          action: "Cliente eliminado",
+          summary: `Se eliminó a ${resolved.record.clientName} (${resolved.record._count.subscriptions} suscripción(es) asociada(s)).`,
+          recordId: resolved.record.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+        },
+      }),
+    }),
+
+    crearServicio: tool({
+      description:
+        "Crea un nuevo servicio de streaming en el catálogo con su precio mensual en USD.",
+      inputSchema: z.object({
+        nombre: z
+          .string()
+          .trim()
+          .min(1, "El nombre es obligatorio")
+          .describe("Nombre del servicio (ej. Netflix, Disney+, Max)."),
+        precioUsd: z
+          .number()
+          .nonnegative("El precio no puede ser negativo")
+          .describe("Precio mensual del servicio en USD (ej. 3.5)."),
+        descripcion: z.string().trim().optional(),
+        colorFondo: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional()
+          .describe("Color HEX de fondo opcional (ej. #e50914)."),
+        colorTexto: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional()
+          .describe("Color HEX de texto opcional (ej. #ffffff)."),
+      }),
+      execute: async ({
+        nombre,
+        precioUsd,
+        descripcion,
+        colorFondo,
+        colorTexto,
+      }): Promise<AgentActionResult> => {
+        const defaults = defaultServiceColors(nombre);
+        const created = await prisma.service.create({
+          data: {
+            serviceName: nombre.trim(),
+            price: Math.round(precioUsd * 100),
+            currency: "USD",
+            description: descripcion?.trim() || null,
+            backgroundColor: colorFondo ?? defaults.backgroundColor,
+            textColor: colorTexto ?? defaults.textColor,
+            createdById: userId,
+          },
+          select: { id: true, serviceName: true, price: true, currency: true },
+        });
+        return {
+          ok: true,
+          action: "Servicio creado",
+          summary: `Se creó el servicio ${created.serviceName} a ${(created.price / 100).toFixed(2)} ${created.currency}.`,
+          recordId: created.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          servicioId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    editarServicio: tool({
+      description:
+        "Edita el nombre, precio en USD o colores de un servicio del catálogo.",
+      inputSchema: z.object({
+        servicioId: z.string().optional().describe("ID interno del servicio."),
+        nombreActual: z
+          .string()
+          .optional()
+          .describe("Nombre actual del servicio si no tienes su ID."),
+        nuevoNombre: z.string().trim().min(1).optional(),
+        nuevoPrecioUsd: z.number().nonnegative().optional(),
+        descripcion: z.string().trim().optional(),
+        colorFondo: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional(),
+        colorTexto: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional(),
+      }),
+      execute: async ({
+        servicioId,
+        nombreActual,
+        nuevoNombre,
+        nuevoPrecioUsd,
+        descripcion,
+        colorFondo,
+        colorTexto,
+      }): Promise<AgentActionResult> => {
+        const resolved = await resolveService(userId, {
+          serviceId: servicioId,
+          serviceName: nombreActual,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo editar el servicio",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        const updated = await prisma.service.update({
+          where: { id: resolved.record.id },
+          data: {
+            ...(nuevoNombre && { serviceName: nuevoNombre.trim() }),
+            ...(nuevoPrecioUsd !== undefined && {
+              price: Math.round(nuevoPrecioUsd * 100),
+            }),
+            ...(descripcion !== undefined && {
+              description: descripcion.trim() || null,
+            }),
+            ...(colorFondo && { backgroundColor: colorFondo }),
+            ...(colorTexto && { textColor: colorTexto }),
+          },
+          select: { id: true, serviceName: true, price: true, currency: true },
+        });
+
+        return {
+          ok: true,
+          action: "Servicio actualizado",
+          summary: `Se actualizó ${updated.serviceName} (${(updated.price / 100).toFixed(2)} ${updated.currency}).`,
+          recordId: updated.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+          servicioId: output.recordId ?? null,
+        },
+      }),
+    }),
+
+    eliminarServicio: tool({
+      description:
+        "Elimina un servicio del catálogo. Requiere confirmación del usuario.",
+      inputSchema: z.object({
+        servicioId: z.string().optional().describe("ID interno del servicio."),
+        nombre: z
+          .string()
+          .optional()
+          .describe("Nombre del servicio si no tienes su ID."),
+      }),
+      execute: async ({ servicioId, nombre }): Promise<AgentActionResult> => {
+        const resolved = await resolveService(userId, {
+          serviceId: servicioId,
+          serviceName: nombre,
+        });
+        if (!resolved.ok) {
+          return {
+            ok: false,
+            action: "No se pudo eliminar el servicio",
+            summary: resolved.error,
+            candidates: resolved.candidates,
+          };
+        }
+
+        await prisma.service.delete({ where: { id: resolved.record.id } });
+        return {
+          ok: true,
+          action: "Servicio eliminado",
+          summary: `Se eliminó el servicio ${resolved.record.serviceName}.`,
+          recordId: resolved.record.id,
+        };
+      },
+      toModelOutput: ({ output }) => ({
+        type: "json",
+        value: {
+          ok: output.ok,
+          resumen: output.summary,
+          candidatos: output.candidates ?? null,
+        },
+      }),
+    }),
   };
 }
 
 export type AssistantTools = ReturnType<typeof createAssistantTools>;
+
+export function createAssistantToolApprovals(
+  userId: string,
+): ToolApprovalConfiguration<AssistantTools, unknown> {
+  return {
+    eliminarCliente: async ({ clienteId, nombre }) => {
+      const resolved = await resolveClient(userId, {
+        clientId: clienteId,
+        clientName: nombre,
+      });
+      if (!resolved.ok) {
+        return { type: "denied", reason: resolved.error };
+      }
+      const subs = resolved.record._count.subscriptions;
+      return {
+        type: "user-approval",
+        reason: `Eliminar al cliente "${resolved.record.clientName}"${
+          subs > 0
+            ? ` junto con ${subs} suscripción(es) asociada(s). Esta acción no se puede deshacer.`
+            : ". Esta acción no se puede deshacer."
+        }`,
+      };
+    },
+
+    eliminarServicio: async ({ servicioId, nombre }) => {
+      const resolved = await resolveService(userId, {
+        serviceId: servicioId,
+        serviceName: nombre,
+      });
+      if (!resolved.ok) {
+        return { type: "denied", reason: resolved.error };
+      }
+      const { activeAccounts, subscriptions } = resolved.record._count;
+      return {
+        type: "user-approval",
+        reason: `Eliminar el servicio "${resolved.record.serviceName}" (${activeAccounts} cuenta(s) vinculada(s) quedarán sin servicio y ${subscriptions} suscripción(es) asociada(s) se eliminarán en cascada).`,
+      };
+    },
+  };
+}
