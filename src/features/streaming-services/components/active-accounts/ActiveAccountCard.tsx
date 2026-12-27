@@ -3,6 +3,7 @@ import ActiveAccountActions from "@/features/streaming-services/components/activ
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { pickHigherContrastColor } from "@/shared/lib/color";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
@@ -64,31 +65,28 @@ PIN: ${formatPin(screen.profilePIN)}`;
     copyToClipboard(textToCopy, "Datos del perfil copiados");
   };
 
-  const serviceColor = activeAccount.service?.backgroundColor ?? null;
+  // Matches --muted (#23242d) in globals.css; pick whichever of the service's
+  // two colors stands out most against the card background
+  const serviceColor = activeAccount.service
+    ? pickHigherContrastColor("#23242d", [
+        activeAccount.service.backgroundColor,
+        activeAccount.service.textColor,
+      ])
+    : null;
 
   return (
     <Item
       className="bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border border-l-4 p-0 transition-colors"
       style={serviceColor ? { borderLeftColor: serviceColor } : undefined}
     >
-      {/* Subtle header: small color indicator dot + service name + actions menu */}
       <div className="border-border/60 flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="size-2.5 shrink-0 rounded-full border border-white/10"
-            style={
-              serviceColor ? { backgroundColor: serviceColor } : undefined
-            }
-          />
-          <p
-            className={`truncate text-sm font-semibold ${
-              activeAccount.service ? "text-foreground" : "text-muted-foreground"
-            }`}
-          >
-            {activeAccount.service?.serviceName ?? "Sin servicio"}
-          </p>
-        </div>
+        <p
+          className={`truncate text-sm font-semibold ${
+            activeAccount.service ? "text-foreground" : "text-muted-foreground"
+          }`}
+        >
+          {activeAccount.service?.serviceName ?? "Sin servicio"}
+        </p>
         <ActiveAccountActions activeAccount={activeAccount} />
       </div>
 
