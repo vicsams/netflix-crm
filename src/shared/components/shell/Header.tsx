@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { LogOut, MessageSquareText, Settings } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +16,8 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/shared/components/ui/avatar";
+import AccountSettingsDialog from "@/features/account/components/AccountSettingsDialog";
+import WhatsAppTemplatesDialog from "@/features/account/components/WhatsAppTemplatesDialog";
 import { authClient } from "@/shared/lib/auth-client";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -21,6 +25,8 @@ import { useRouter } from "next/navigation";
 export default function Header() {
   const router = useRouter();
   const { data: session } = authClient.useSession();
+  const [showAccountSettings, setShowAccountSettings] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
 
   const getInitials = (name?: string | null) => {
     if (!name) return "U";
@@ -85,11 +91,32 @@ export default function Header() {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Mi Cuenta</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setShowAccountSettings(true)}>
+            <Settings aria-hidden="true" className="h-4 w-4" />
+            <span>Configuración de cuenta</span>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setShowTemplates(true)}>
+            <MessageSquareText aria-hidden="true" className="h-4 w-4" />
+            <span>Plantillas de WhatsApp</span>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={signOutAction} data-variant="destructive">
-            Cerrar Sesión
+            <LogOut aria-hidden="true" className="h-4 w-4" />
+            <span>Cerrar Sesión</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <AccountSettingsDialog
+        open={showAccountSettings}
+        onOpenChange={setShowAccountSettings}
+        onOpenTemplates={() => setShowTemplates(true)}
+      />
+
+      <WhatsAppTemplatesDialog
+        open={showTemplates}
+        onOpenChange={setShowTemplates}
+      />
     </header>
   );
 }
