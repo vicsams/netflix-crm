@@ -12,6 +12,7 @@ import { formatPin } from "@/shared/lib/pin";
 import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
+import { CheckCheck } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -182,9 +183,32 @@ export const columns: ColumnDef<ClientStatus>[] = [
     cell: ({ row }) => (
       <div className="flex w-full items-center justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-medium">
-            {row.original.client?.clientName ?? row.original.clientName ?? "-"}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="truncate font-medium">
+              {row.original.client?.clientName ??
+                row.original.clientName ??
+                "-"}
+            </span>
+            {row.original.reminderSentAt && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 gap-1 border-sky-500/40 bg-sky-500/10 px-1.5 py-0 text-[10px] font-medium text-sky-400"
+                  >
+                    <CheckCheck aria-hidden="true" className="size-3" />
+                    Recordado
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>
+                    Recordatorio enviado el{" "}
+                    {formatShortDate(row.original.reminderSentAt)}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
           <span className="text-muted-foreground text-xs">
             {row.original.client?.phoneNumber ??
               row.original.phoneNumber ??

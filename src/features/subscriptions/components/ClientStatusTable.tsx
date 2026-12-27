@@ -98,14 +98,20 @@ const SEARCH_FIELDS: SearchField[] = [
 ];
 
 type DerivedStatus = ReturnType<typeof getDerivedStatus>;
-type StatusFilter = "ALL" | DerivedStatus;
+type StatusFilter = "ALL" | "TO_COLLECT" | DerivedStatus;
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "ALL", label: "Todos" },
+  { value: "TO_COLLECT", label: "Por cobrar" },
   { value: "NEAR_EXPIRATION", label: "Cerca de expirar" },
   { value: "ACTIVE", label: "Activos" },
   { value: "EXPIRED", label: "Expirados" },
 ];
+
+function isToCollect(row: ClientStatus) {
+  const status = getDerivedStatus(row);
+  return status === "NEAR_EXPIRATION" || status === "EXPIRED";
+}
 
 type SortOrder = "UPCOMING" | "LATEST_EXPIRATION" | "NEWEST";
 
@@ -206,11 +212,18 @@ export default function ClientStatusTable() {
   const statusCounts = React.useMemo(() => {
     const counts: Record<StatusFilter, number> = {
       ALL: searchedStatuses.length,
+      TO_COLLECT: 0,
       ACTIVE: 0,
       NEAR_EXPIRATION: 0,
       EXPIRED: 0,
     };
-    for (const row of searchedStatuses) counts[getDerivedStatus(row)] += 1;
+    for (const row of searchedStatuses) {
+      const derived = getDerivedStatus(row);
+      counts[derived] += 1;
+      if (derived === "NEAR_EXPIRATION" || derived === "EXPIRED") {
+        counts.TO_COLLECT += 1;
+      }
+    }
     return counts;
   }, [searchedStatuses]);
 
@@ -218,11 +231,21 @@ export default function ClientStatusTable() {
     const rows =
       statusFilter === "ALL"
         ? searchedStatuses
-        : searchedStatuses.filter(
-            (row) => getDerivedStatus(row) === statusFilter,
-          );
+        : statusFilter === "TO_COLLECT"
+          ? searchedStatuses.filter(isToCollect)
+          : searchedStatuses.filter(
+              (row) => getDerivedStatus(row) === statusFilter,
+            );
 
-    return rows.toSorted((a, b) => compareRows(a, b, sortOrder));
+    return rows.toSorted((a, b) => {
+      // In "Por cobrar", surface subscriptions that haven't been reminded yet first
+      if (statusFilter === "TO_COLLECT") {
+        const aReminded = !!a.reminderSentAt;
+        const bReminded = !!b.reminderSentAt;
+        if (aReminded !== bReminded) return aReminded ? 1 : -1;
+      }
+      return compareRows(a, b, sortOrder);
+    });
   }, [searchedStatuses, statusFilter, sortOrder]);
 
   const emptyMessage =

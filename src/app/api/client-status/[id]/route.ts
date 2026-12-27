@@ -33,6 +33,7 @@ export async function PATCH(
       status: parsed.data.status,
       amount: parsed.data.amount,
       expirationDate: parsed.data.expirationDate,
+      reminderSentAt: parsed.data.reminderSentAt,
     };
 
     Object.keys(subscriptionData).forEach((key) => {
@@ -40,6 +41,12 @@ export async function PATCH(
         delete subscriptionData[key];
       }
     });
+
+    if (typeof subscriptionData.reminderSentAt === "string") {
+      subscriptionData.reminderSentAt = new Date(
+        subscriptionData.reminderSentAt,
+      );
+    }
 
     const clientDataToUpdate: Record<string, string> = {};
     if (typeof parsed.data.clientName === "string") {
@@ -77,6 +84,8 @@ export async function PATCH(
 
     if (isRenewal) {
       subscriptionData.purchaseDate = new Date();
+      // Reset reminder flag on renewal so the next billing cycle starts clean
+      subscriptionData.reminderSentAt = null;
     }
 
     const currentSubscription = await prisma.subscription.findFirst({

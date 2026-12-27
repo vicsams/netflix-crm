@@ -7,12 +7,17 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { formatAccessCredentials } from "@/features/subscriptions/lib/credentials";
-import { deleteClientStatus } from "@/features/subscriptions/services/subscriptions";
+import {
+  deleteClientStatus,
+  updateClientStatus,
+} from "@/features/subscriptions/services/subscriptions";
+import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import UpdateClientStatusDialog from "@/features/subscriptions/components/UpdateClientStatusDialog";
 import ClientStatusRenewDialog from "@/features/subscriptions/components/ClientStatusRenewDialog";
 import ClientStatusMessageDialog from "@/features/subscriptions/components/ClientStatusMessageDialog";
 import { Button } from "@/shared/components/ui/button";
 import {
+  CheckCheck,
   Copy,
   Pencil,
   Trash,
@@ -60,6 +65,32 @@ export default function ClientStatusActions({
     });
     copyToClipboard(text, "Acceso copiado al portapapeles");
   };
+
+  const isDueOrExpired =
+    getDerivedStatus(clientStatus) === "NEAR_EXPIRATION" ||
+    getDerivedStatus(clientStatus) === "EXPIRED";
+
+  const toggleReminderMutation = useMutation({
+    mutationFn: async () =>
+      updateClientStatus(clientStatus.id, {
+        reminderSentAt: clientStatus.reminderSentAt
+          ? null
+          : new Date().toISOString(),
+      }),
+    onSuccess: () => {
+      toast.success(
+        clientStatus.reminderSentAt
+          ? "Marca de recordatorio eliminada"
+          : "Marcado como recordatorio enviado",
+      );
+      refreshAfterChange(queryClient, "subscription");
+    },
+    onError: (err) => {
+      toast.error(
+        getErrorMessage(err, "No se pudo actualizar el recordatorio"),
+      );
+    },
+  });
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
@@ -182,39 +213,65 @@ export default function ClientStatusActions({
           </div>
         </div>
       ) : (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Abrir menú</span>
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleCopyCredentials}>
-              <Copy className="h-4 w-4" />
-              <span>Copiar acceso</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShowMessageDialog(true)}>
-              <MessageCircle className="h-4 w-4 text-green-500" />
-              <span>Enviar WhatsApp</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShowRenewDialog(true)}>
-              <CreditCard className="h-4 w-4" />
-              <span>Renovar</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setShowUpdateDialog(true)}>
-              <Pencil className="h-4 w-4" />
-              <span>Editar</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => setShowDeleteDialog(true)}
-              className="text-destructive focus:text-destructive focus:bg-destructive/10"
+        <div className="flex items-center gap-0.5">
+          {isDueOrExpired && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={`Enviar WhatsApp a ${clientName}`}
+              title="Enviar recordatorio por WhatsApp"
+              onClick={() => setShowMessageDialog(true)}
+              className="h-8 w-8 text-green-500 hover:bg-green-500/10 hover:text-green-400"
             >
-              <Trash className="text-destructive h-4 w-4" />
-              <span>Eliminar</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <MessageCircle aria-hidden="true" className="h-4 w-4" />
+            </Button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Abrir menú</span>
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleCopyCredentials}>
+                <Copy className="h-4 w-4" />
+                <span>Copiar acceso</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowMessageDialog(true)}>
+                <MessageCircle className="h-4 w-4 text-green-500" />
+                <span>Enviar WhatsApp</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => toggleReminderMutation.mutate()}
+                disabled={toggleReminderMutation.isPending}
+              >
+                <CheckCheck className="h-4 w-4" />
+                <span>
+                  {clientStatus.reminderSentAt
+                    ? "Quitar recordado"
+                    : "Marcar recordado"}
+                </span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowRenewDialog(true)}>
+                <CreditCard className="h-4 w-4" />
+                <span>Renovar</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowUpdateDialog(true)}>
+                <Pencil className="h-4 w-4" />
+                <span>Editar</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => setShowDeleteDialog(true)}
+                className="text-destructive focus:text-destructive focus:bg-destructive/10"
+              >
+                <Trash className="text-destructive h-4 w-4" />
+                <span>Eliminar</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       )}
     </>
   );

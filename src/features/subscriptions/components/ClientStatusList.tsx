@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { CheckCheck } from "lucide-react";
 import ClientStatusActions from "@/features/subscriptions/components/ClientStatusActions";
 import ClientStatusDetailsSheet from "@/features/subscriptions/components/ClientStatusDetailsSheet";
 import {
   getExpiryDetail,
   StatusBadge,
 } from "@/features/subscriptions/components/table/columns";
+import { Badge } from "@/shared/components/ui/badge";
 import { ClientStatusListProps } from "@/features/subscriptions/types/clientStatus";
 
 export default function ClientStatusList({
@@ -53,13 +55,22 @@ export default function ClientStatusList({
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               {/* The name gets the room: the badge is compact here and the
                   dates go in the details line below */}
-              <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className="truncate font-medium">
                   {row.client?.clientName ?? row.clientName}
                 </span>
                 <span className="shrink-0">
                   <StatusBadge row={row} compact />
                 </span>
+                {row.reminderSentAt && (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 gap-0.5 border-sky-500/40 bg-sky-500/10 px-1.5 py-0 text-[10px] font-medium text-sky-400"
+                  >
+                    <CheckCheck aria-hidden="true" className="size-3" />
+                    Recordado
+                  </Badge>
+                )}
               </div>
               <span className="text-muted-foreground truncate text-xs">
                 {[row.service?.serviceName ?? "-", getExpiryDetail(row)]
