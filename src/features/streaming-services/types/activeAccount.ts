@@ -1,3 +1,5 @@
+export type AccountCostCurrency = "BS" | "USDT";
+
 export type ActiveAccountProps = {
   id: string;
   email: string;
@@ -10,6 +12,8 @@ export type ActiveAccountProps = {
     backgroundColor?: string | null;
   } | null;
   expirationDate: Date;
+  costAmount?: number | null;
+  costCurrency?: AccountCostCurrency | null;
   screens?: { id: string; profileName: string; profilePIN: number }[];
 };
 

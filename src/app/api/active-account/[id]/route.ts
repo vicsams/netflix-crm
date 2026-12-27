@@ -5,6 +5,16 @@ import { decryptSecret, encryptSecret } from "@/shared/lib/crypto";
 import { createActiveAccountSchema } from "@/features/streaming-services/schemas";
 import { isUniqueViolation } from "@/shared/lib/db-errors";
 
+class InsufficientFundsError extends Error {
+  constructor(currency: "BS" | "USDT") {
+    super(
+      currency === "BS"
+        ? "No tienes suficientes fondos en Bs"
+        : "No tienes suficientes fondos en USDT",
+    );
+  }
+}
+
 export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -25,7 +35,11 @@ export async function PATCH(
 
     const owned = await prisma.activeAccount.findFirst({
       where: { id, userId },
-      select: { id: true },
+      select: {
+        id: true,
+        email: true,
+        service: { select: { serviceName: true } },
+      },
     });
 
     if (!owned) {
@@ -35,10 +49,11 @@ export async function PATCH(
       );
     }
 
+    let nextServiceName = owned.service?.serviceName ?? "Sin servicio";
     if (parsed.data.serviceId) {
       const serviceExists = await prisma.service.findFirst({
         where: { id: parsed.data.serviceId, createdById: userId },
-        select: { id: true },
+        select: { id: true, serviceName: true },
       });
 
       if (!serviceExists) {
@@ -47,21 +62,92 @@ export async function PATCH(
           { status: 404 },
         );
       }
+      nextServiceName = serviceExists.serviceName;
+    }
+
+    const {
+      costAmount,
+      costCurrency,
+      deductFromBank,
+      expirationDate,
+      password,
+      ...restData
+    } = parsed.data;
+
+    let costUpdate: {
+      costAmount?: number | null;
+      costCurrency?: "BS" | "USDT" | null;
+    } = {};
+    let deductCents: number | null = null;
+    let deductCurrency: "BS" | "USDT" | null = null;
+
+    if (costAmount === null) {
+      costUpdate = { costAmount: null, costCurrency: null };
+    } else if (costAmount !== undefined) {
+      if (costCurrency !== "BS" && costCurrency !== "USDT") {
+        return NextResponse.json(
+          { message: "Selecciona una moneda válida (Bs o USDT)" },
+          { status: 400 },
+        );
+      }
+      const costInCents = Math.round(costAmount * 100);
+      if (costInCents <= 0) {
+        return NextResponse.json(
+          { message: "El costo debe ser mayor que 0" },
+          { status: 400 },
+        );
+      }
+      costUpdate = { costAmount: costInCents, costCurrency };
+      if (deductFromBank) {
+        deductCents = costInCents;
+        deductCurrency = costCurrency;
+      }
     }
 
     const dataToUpdate = {
-      ...parsed.data,
-      ...(parsed.data.expirationDate && {
-        expirationDate: new Date(parsed.data.expirationDate),
+      ...restData,
+      ...costUpdate,
+      ...(expirationDate && {
+        expirationDate: new Date(expirationDate),
       }),
-      ...(parsed.data.password && {
-        password: encryptSecret(parsed.data.password),
+      ...(password && {
+        password: encryptSecret(password),
       }),
     };
 
-    const updatedAccount = await prisma.activeAccount.update({
-      where: { id },
-      data: dataToUpdate,
+    const updatedAccount = await prisma.$transaction(async (tx) => {
+      const account = await tx.activeAccount.update({
+        where: { id },
+        data: dataToUpdate,
+      });
+
+      if (deductCents !== null && deductCurrency !== null) {
+        const updated = await tx.bankEarnings.updateMany({
+          where:
+            deductCurrency === "BS"
+              ? { userId, total: { gte: deductCents } }
+              : { userId, totalUsdt: { gte: deductCents } },
+          data:
+            deductCurrency === "BS"
+              ? { total: { decrement: deductCents } }
+              : { totalUsdt: { decrement: deductCents } },
+        });
+
+        if (updated.count === 0) {
+          throw new InsufficientFundsError(deductCurrency);
+        }
+
+        await tx.bankWithdrawal.create({
+          data: {
+            currency: deductCurrency,
+            amount: deductCents,
+            reason: `Costo de cuenta: ${nextServiceName} (${account.email})`,
+            userId,
+          },
+        });
+      }
+
+      return account;
     });
 
     return NextResponse.json({
@@ -69,6 +155,9 @@ export async function PATCH(
       password: decryptSecret(updatedAccount.password),
     });
   } catch (error) {
+    if (error instanceof InsufficientFundsError) {
+      return NextResponse.json({ message: error.message }, { status: 400 });
+    }
     if (isUniqueViolation(error)) {
       return NextResponse.json(
         { message: "Ya existe una cuenta con ese correo" },

@@ -139,6 +139,8 @@ async function main() {
             ? lookup(serviceIds, a.serviceId, "service")
             : null,
           expirationDate: a.expirationDate,
+          costAmount: a.costAmount,
+          costCurrency: a.costCurrency,
           createdAt: a.createdAt,
           userId: to.id,
         })),

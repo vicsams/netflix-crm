@@ -4,6 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
 import { formatDate } from "@/shared/lib/date";
+import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
 import {
   Item,
@@ -115,6 +116,14 @@ PIN: ${formatPin(screen.profilePIN)}`;
               <span className="font-semibold">Expiración:</span>{" "}
               {formatDate(new Date(activeAccount.expirationDate).toISOString())}
             </ItemDescription>
+            {typeof activeAccount.costAmount === "number" &&
+              activeAccount.costAmount > 0 && (
+                <ItemDescription className="text-foreground">
+                  <span className="font-semibold">Costo:</span>{" "}
+                  {formatMoney(activeAccount.costAmount / 100)}{" "}
+                  {activeAccount.costCurrency === "BS" ? "Bs" : "USDT"}
+                </ItemDescription>
+              )}
           </div>
         </div>
 

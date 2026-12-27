@@ -250,7 +250,13 @@ export async function GET(req: Request) {
           select: { id: true, clientName: true, phoneNumber: true },
         },
         activeAccount: {
-          select: { id: true, email: true, expirationDate: true },
+          select: {
+            id: true,
+            email: true,
+            expirationDate: true,
+            costAmount: true,
+            costCurrency: true,
+          },
         },
         service: {
           select: {

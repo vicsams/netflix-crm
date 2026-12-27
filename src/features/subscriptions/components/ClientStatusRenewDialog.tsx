@@ -51,6 +51,7 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
 import { formatDate } from "@/shared/lib/date";
+import { formatMoney } from "@/shared/lib/money";
 import { emptyAsNull, emptyAsZero } from "@/shared/lib/forms";
 import AmountNotice from "@/features/subscriptions/components/AmountNotice";
 import { ClientStatusRenewDialogProps } from "@/features/subscriptions/types/clientStatus";
@@ -401,6 +402,17 @@ export default function ClientStatusRenewDialog({
                 placeholder="Ej: 250.00"
                 {...register("supplierPrice", { setValueAs: emptyAsZero })}
               />
+              {typeof clientStatus.activeAccount?.costAmount === "number" &&
+                clientStatus.activeAccount.costAmount > 0 && (
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    Esta cuenta ya tiene un costo registrado (
+                    {formatMoney(clientStatus.activeAccount.costAmount / 100)}{" "}
+                    {clientStatus.activeAccount.costCurrency === "BS"
+                      ? "Bs"
+                      : "USDT"}
+                    ). Déjalo en 0 para no descontarlo dos veces.
+                  </p>
+                )}
               {errors.supplierPrice && (
                 <p className="text-destructive mt-1 text-sm">
                   {errors.supplierPrice.message}

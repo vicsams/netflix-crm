@@ -9,7 +9,13 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { createActiveAccount } from "@/features/streaming-services/services/active-accounts/activeAccount";
 import { fetchServices } from "@/features/streaming-services/services/service-management/services";
+import { fetchBankEarnings } from "@/features/bank-funds/services/bankEarnings";
+import { formatMoney } from "@/shared/lib/money";
 import type { ServiceProps } from "@/features/streaming-services/types/service";
+import type {
+  AccountCostCurrency,
+  CreateAccountFormValues,
+} from "@/features/streaming-services/types/activeAccount";
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -41,13 +47,16 @@ import {
 import { Calendar } from "@/shared/components/ui/calendar";
 import { Label } from "@/shared/components/ui/label";
 import { Spinner } from "@/shared/components/ui/spinner";
-import { CreateAccountFormValues } from "@/features/streaming-services/types/activeAccount";
 
 export default function CreateAccountDialog() {
   const idPrefix = useId();
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [date, setDate] = useState<Date | undefined>();
+  const [includeCost, setIncludeCost] = useState(false);
+  const [costAmount, setCostAmount] = useState<number | "">("");
+  const [costCurrency, setCostCurrency] = useState<AccountCostCurrency>("USDT");
+  const [deductFromBank, setDeductFromBank] = useState(true);
   const queryClient = useQueryClient();
 
   const {
@@ -71,12 +80,35 @@ export default function CreateAccountDialog() {
     queryFn: fetchServices,
   });
 
+  const bankQuery = useQuery({
+    queryKey: ["bankEarnings"],
+    queryFn: fetchBankEarnings,
+    enabled: open && includeCost,
+  });
+
+  const availableBalance = bankQuery.data
+    ? (costCurrency === "BS"
+        ? bankQuery.data.total
+        : bankQuery.data.totalUsdt) / 100
+    : null;
+
+  const exceedsBalance =
+    includeCost &&
+    deductFromBank &&
+    typeof costAmount === "number" &&
+    availableBalance !== null &&
+    Math.round(costAmount * 100) > Math.round(availableBalance * 100);
+
   // Start from a blank form each time it opens, so a cancelled attempt
   // doesn't come back
   useOnOpen(open, () => {
     reset();
     setServerError(null);
     setDate(undefined);
+    setIncludeCost(false);
+    setCostAmount("");
+    setCostCurrency("USDT");
+    setDeductFromBank(true);
   });
 
   const mutation = useMutation({
@@ -85,19 +117,42 @@ export default function CreateAccountDialog() {
       if (date) {
         expirationDate = date.toISOString();
       }
+      const hasCost =
+        includeCost && typeof costAmount === "number" && costAmount > 0;
+
       return await createActiveAccount({
         email: data.email,
         password: data.password,
         serviceId: data.serviceId,
         expirationDate,
+        ...(hasCost && {
+          costAmount,
+          costCurrency,
+          deductFromBank,
+        }),
       });
     },
     onSuccess: () => {
-      toast.success("Cuenta creada");
-      refreshAfterChange(queryClient, "account");
+      const deducted =
+        includeCost &&
+        deductFromBank &&
+        typeof costAmount === "number" &&
+        costAmount > 0;
+      toast.success(
+        deducted ? "Cuenta creada y costo descontado del saldo" : "Cuenta creada",
+      );
+      if (deducted) {
+        refreshAfterChange(queryClient, "account", "bank");
+      } else {
+        refreshAfterChange(queryClient, "account");
+      }
       reset();
       setServerError(null);
       setDate(undefined);
+      setIncludeCost(false);
+      setCostAmount("");
+      setCostCurrency("USDT");
+      setDeductFromBank(true);
       setOpen(false);
     },
     onError: (err: unknown) => {
@@ -108,6 +163,19 @@ export default function CreateAccountDialog() {
   const onSubmit = async (values: CreateAccountFormValues) => {
     if (!date) {
       setServerError("La fecha de expiración es obligatoria");
+      return;
+    }
+    if (
+      includeCost &&
+      (typeof costAmount !== "number" || !Number.isFinite(costAmount) || costAmount <= 0)
+    ) {
+      setServerError("Ingresa un costo mayor que 0 o desactiva la opción de costo");
+      return;
+    }
+    if (exceedsBalance) {
+      setServerError(
+        `El costo supera tu saldo disponible en ${costCurrency === "BS" ? "Bs" : "USDT"}. Desmarca "Descontar del saldo" si la pagaste por fuera.`,
+      );
       return;
     }
     setServerError(null);
@@ -235,6 +303,104 @@ export default function CreateAccountDialog() {
                 />
               </PopoverContent>
             </Popover>
+          </div>
+
+          <div className="bg-muted/50 space-y-3 rounded-lg border p-3">
+            <label
+              htmlFor={`${idPrefix}-include-cost`}
+              className="flex cursor-pointer items-center gap-2 text-sm font-medium"
+            >
+              <input
+                id={`${idPrefix}-include-cost`}
+                type="checkbox"
+                checked={includeCost}
+                onChange={(e) => {
+                  setIncludeCost(e.target.checked);
+                  if (!e.target.checked) {
+                    setCostAmount("");
+                    setServerError(null);
+                  }
+                }}
+                className="h-4 w-4 rounded"
+              />
+              <span>Registrar costo de la cuenta (opcional)</span>
+            </label>
+
+            {includeCost && (
+              <div className="space-y-3 pt-1">
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <Label htmlFor={`${idPrefix}-cost-amount`}>Costo</Label>
+                    <Input
+                      id={`${idPrefix}-cost-amount`}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      inputMode="decimal"
+                      aria-invalid={exceedsBalance}
+                      value={costAmount}
+                      onChange={(e) =>
+                        setCostAmount(
+                          e.target.value ? parseFloat(e.target.value) : "",
+                        )
+                      }
+                      placeholder={costCurrency === "USDT" ? "Ej: 8.00" : "Ej: 3500.00"}
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <Label htmlFor={`${idPrefix}-cost-currency`}>Moneda</Label>
+                    <Select
+                      value={costCurrency}
+                      onValueChange={(val) =>
+                        setCostCurrency(val as AccountCostCurrency)
+                      }
+                    >
+                      <SelectTrigger
+                        id={`${idPrefix}-cost-currency`}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="USDT">USDT</SelectItem>
+                        <SelectItem value="BS">Bs</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <label
+                  htmlFor={`${idPrefix}-deduct-bank`}
+                  className="flex cursor-pointer items-start gap-2 text-xs"
+                >
+                  <input
+                    id={`${idPrefix}-deduct-bank`}
+                    type="checkbox"
+                    checked={deductFromBank}
+                    onChange={(e) => setDeductFromBank(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded"
+                  />
+                  <span className="text-muted-foreground">
+                    Descontar del saldo disponible{" "}
+                    {availableBalance !== null && (
+                      <strong className="text-foreground">
+                        ({formatMoney(availableBalance)}{" "}
+                        {costCurrency === "BS" ? "Bs" : "USDT"})
+                      </strong>
+                    )}{" "}
+                    y registrarlo en Retiros
+                  </span>
+                </label>
+
+                {exceedsBalance && (
+                  <p className="text-destructive text-xs">
+                    El monto supera tu saldo disponible en{" "}
+                    {costCurrency === "BS" ? "Bs" : "USDT"}. Desmarca la opción
+                    si pagaste con dinero externo.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           {serverError && (

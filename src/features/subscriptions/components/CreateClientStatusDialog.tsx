@@ -7,6 +7,7 @@ import { CalendarIcon } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { refreshAfterChange } from "@/shared/lib/refresh";
 import { formatPin } from "@/shared/lib/pin";
+import { formatMoney } from "@/shared/lib/money";
 import useOnOpen from "@/shared/hooks/useOnOpen";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
@@ -221,6 +222,13 @@ export default function CreateClientStatusDialog({
   const selectedClient =
     clients.find((client) => client.id === selectedClientId) ?? null;
 
+  const selectedAccount =
+    accounts.find((account) => account.id === selectedAccountId) ?? null;
+
+  const accountHasCost =
+    typeof selectedAccount?.costAmount === "number" &&
+    selectedAccount.costAmount > 0;
+
   // Without a rate the amount is not real yet, so saving is blocked; a real
   // 0 Bs net is allowed but flagged (no earnings get recorded for it)
   const waitingForRate = calculatedAmount?.waitingForRate ?? false;
@@ -333,6 +341,12 @@ export default function CreateClientStatusDialog({
                     setValue("serviceId", account.serviceId, {
                       shouldValidate: true,
                     });
+                  }
+                  if (
+                    typeof account?.costAmount === "number" &&
+                    account.costAmount > 0
+                  ) {
+                    setValue("supplierPrice", 0);
                   }
                 }}
               >
@@ -517,6 +531,14 @@ export default function CreateClientStatusDialog({
               placeholder="Ej: 250.00"
               {...register("supplierPrice", { setValueAs: emptyAsZero })}
             />
+            {accountHasCost && selectedAccount && (
+              <p className="text-muted-foreground mt-1 text-xs">
+                Esta cuenta ya tiene un costo registrado (
+                {formatMoney(selectedAccount.costAmount! / 100)}{" "}
+                {selectedAccount.costCurrency === "BS" ? "Bs" : "USDT"}). Déjalo
+                en 0 para no descontarlo dos veces.
+              </p>
+            )}
             {errors.supplierPrice && (
               <p className="text-destructive text-sm">
                 {errors.supplierPrice.message}

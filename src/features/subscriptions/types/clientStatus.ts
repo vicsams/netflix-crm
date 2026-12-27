@@ -9,7 +9,12 @@ export type ClientStatus = {
     phoneNumber: string;
   } | null;
   activeAccountId: string;
-  activeAccount?: { id: string; email: string } | null;
+  activeAccount?: {
+    id: string;
+    email: string;
+    costAmount?: number | null;
+    costCurrency?: "BS" | "USDT" | null;
+  } | null;
   serviceId: string;
   service?: {
     id: string;

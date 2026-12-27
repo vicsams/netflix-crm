@@ -11,12 +11,17 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/shared/lib/errors";
 import { updateActiveAccount } from "@/features/streaming-services/services/active-accounts/activeAccount";
 import { fetchServices } from "@/features/streaming-services/services/service-management/services";
+import { fetchBankEarnings } from "@/features/bank-funds/services/bankEarnings";
+import { formatMoney } from "@/shared/lib/money";
 import {
   createActiveAccountSchema,
   CreateActiveAccountValues,
 } from "@/features/streaming-services/schemas";
-// import type { ActiveAccountProps } from "@/features/streaming-services/types/activeAccount";
 import type { ServiceProps } from "@/features/streaming-services/types/service";
+import type {
+  AccountCostCurrency,
+  UpdateActiveAccountDialogProps,
+} from "@/features/streaming-services/types/activeAccount";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -39,7 +44,6 @@ import {
 } from "@/shared/components/ui/select";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { z } from "zod";
-import { UpdateActiveAccountDialogProps } from "@/features/streaming-services/types/activeAccount";
 
 // The date input works in "YYYY-MM-DD"; read and write it in local time.
 // toISOString() gives the UTC day, and the server reads a bare "YYYY-MM-DD" as
@@ -55,6 +59,19 @@ export default function UpdateActiveAccountDialog({
 }: UpdateActiveAccountDialogProps) {
   const idPrefix = useId();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const [includeCost, setIncludeCost] = useState(
+    () => typeof activeAccount.costAmount === "number" && activeAccount.costAmount > 0,
+  );
+  const [costAmount, setCostAmount] = useState<number | "">(() =>
+    typeof activeAccount.costAmount === "number" && activeAccount.costAmount > 0
+      ? activeAccount.costAmount / 100
+      : "",
+  );
+  const [costCurrency, setCostCurrency] = useState<AccountCostCurrency>(
+    () => activeAccount.costCurrency ?? "USDT",
+  );
+  const [deductFromBank, setDeductFromBank] = useState(false);
+  const [costError, setCostError] = useState<string | null>(null);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : uncontrolledOpen;
   const setOpen = isControlled ? setControlledOpen : setUncontrolledOpen;
@@ -81,7 +98,17 @@ export default function UpdateActiveAccountDialog({
 
   // Load the account's current values each time it opens: a cancelled edit
   // doesn't come back, and a previous save is reflected
-  useOnOpen(open, () => reset(currentValues()));
+  useOnOpen(open, () => {
+    reset(currentValues());
+    const hasExistingCost =
+      typeof activeAccount.costAmount === "number" &&
+      activeAccount.costAmount > 0;
+    setIncludeCost(hasExistingCost);
+    setCostAmount(hasExistingCost ? activeAccount.costAmount! / 100 : "");
+    setCostCurrency(activeAccount.costCurrency ?? "USDT");
+    setDeductFromBank(false);
+    setCostError(null);
+  });
 
   const selectedServiceId = useWatch({
     control,
@@ -93,13 +120,40 @@ export default function UpdateActiveAccountDialog({
     queryFn: fetchServices,
   });
 
+  const bankQuery = useQuery({
+    queryKey: ["bankEarnings"],
+    queryFn: fetchBankEarnings,
+    enabled: open && includeCost,
+  });
+
+  const availableBalance = bankQuery.data
+    ? (costCurrency === "BS"
+        ? bankQuery.data.total
+        : bankQuery.data.totalUsdt) / 100
+    : null;
+
+  const exceedsBalance =
+    includeCost &&
+    deductFromBank &&
+    typeof costAmount === "number" &&
+    availableBalance !== null &&
+    Math.round(costAmount * 100) > Math.round(availableBalance * 100);
+
   const mutation = useMutation({
     mutationFn: async (data: Partial<CreateActiveAccountValues>) => {
       return await updateActiveAccount(activeAccount.id, data);
     },
     onSuccess: () => {
-      toast.success("Cuenta actualizada");
-      refreshAfterChange(queryClient, "account");
+      toast.success(
+        deductFromBank
+          ? "Cuenta actualizada y costo descontado del saldo"
+          : "Cuenta actualizada",
+      );
+      if (deductFromBank) {
+        refreshAfterChange(queryClient, "account", "bank");
+      } else {
+        refreshAfterChange(queryClient, "account");
+      }
       if (setOpen) setOpen(false);
     },
     onError: (error) => {
@@ -111,6 +165,25 @@ export default function UpdateActiveAccountDialog({
     expirationDate,
     ...values
   }: CreateActiveAccountValues) => {
+    if (
+      includeCost &&
+      (typeof costAmount !== "number" ||
+        !Number.isFinite(costAmount) ||
+        costAmount <= 0)
+    ) {
+      setCostError(
+        "Ingresa un costo mayor que 0 o desactiva la opción de costo",
+      );
+      return;
+    }
+    if (exceedsBalance) {
+      setCostError(
+        `El costo supera tu saldo disponible en ${costCurrency === "BS" ? "Bs" : "USDT"}.`,
+      );
+      return;
+    }
+    setCostError(null);
+
     // Only send the date when it was changed, as a full local-midnight
     // timestamp, so editing other fields never moves it
     const dateChanged =
@@ -125,6 +198,17 @@ export default function UpdateActiveAccountDialog({
           new Date(),
         ).toISOString(),
       }),
+      ...(includeCost && typeof costAmount === "number"
+        ? {
+            costAmount,
+            costCurrency,
+            deductFromBank,
+          }
+        : {
+            costAmount: null,
+            costCurrency: null,
+            deductFromBank: false,
+          }),
     });
   };
 
@@ -224,6 +308,105 @@ export default function UpdateActiveAccountDialog({
               <p className="text-destructive">
                 {String(errors.expirationDate.message)}
               </p>
+            )}
+          </div>
+
+          <div className="bg-muted/50 space-y-3 rounded-lg border p-3">
+            <label
+              htmlFor={`${idPrefix}-include-cost`}
+              className="flex cursor-pointer items-center gap-2 text-sm font-medium"
+            >
+              <input
+                id={`${idPrefix}-include-cost`}
+                type="checkbox"
+                checked={includeCost}
+                onChange={(e) => {
+                  setIncludeCost(e.target.checked);
+                  if (!e.target.checked) {
+                    setCostAmount("");
+                    setDeductFromBank(false);
+                    setCostError(null);
+                  }
+                }}
+                className="h-4 w-4 rounded"
+              />
+              <span>Registrar costo de la cuenta (opcional)</span>
+            </label>
+
+            {includeCost && (
+              <div className="space-y-3 pt-1">
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <Label htmlFor={`${idPrefix}-cost-amount`}>Costo</Label>
+                    <Input
+                      id={`${idPrefix}-cost-amount`}
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      inputMode="decimal"
+                      aria-invalid={exceedsBalance}
+                      value={costAmount}
+                      onChange={(e) =>
+                        setCostAmount(
+                          e.target.value ? parseFloat(e.target.value) : "",
+                        )
+                      }
+                      placeholder={
+                        costCurrency === "USDT" ? "Ej: 8.00" : "Ej: 3500.00"
+                      }
+                    />
+                  </div>
+                  <div className="col-span-1">
+                    <Label htmlFor={`${idPrefix}-cost-currency`}>Moneda</Label>
+                    <Select
+                      value={costCurrency}
+                      onValueChange={(val) =>
+                        setCostCurrency(val as AccountCostCurrency)
+                      }
+                    >
+                      <SelectTrigger
+                        id={`${idPrefix}-cost-currency`}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="USDT">USDT</SelectItem>
+                        <SelectItem value="BS">Bs</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <label
+                  htmlFor={`${idPrefix}-deduct-bank`}
+                  className="flex cursor-pointer items-start gap-2 text-xs"
+                >
+                  <input
+                    id={`${idPrefix}-deduct-bank`}
+                    type="checkbox"
+                    checked={deductFromBank}
+                    onChange={(e) => setDeductFromBank(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded"
+                  />
+                  <span className="text-muted-foreground">
+                    Descontar este costo del saldo ahora (ej. al renovar la
+                    cuenta){" "}
+                    {availableBalance !== null && (
+                      <strong className="text-foreground">
+                        · Disponible: {formatMoney(availableBalance)}{" "}
+                        {costCurrency === "BS" ? "Bs" : "USDT"}
+                      </strong>
+                    )}
+                  </span>
+                </label>
+
+                {costError && (
+                  <p role="alert" className="text-destructive text-xs">
+                    {costError}
+                  </p>
+                )}
+              </div>
             )}
           </div>
 

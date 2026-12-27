@@ -349,6 +349,8 @@ export function createAssistantTools(userId: string) {
             id: true,
             email: true,
             expirationDate: true,
+            costAmount: true,
+            costCurrency: true,
             service: { select: { serviceName: true } },
             screens: {
               select: {
@@ -383,6 +385,8 @@ export function createAssistantTools(userId: string) {
               email: account.email,
               serviceName: account.service?.serviceName ?? null,
               expirationDate: account.expirationDate.toISOString(),
+              costAmount: fromCents(account.costAmount),
+              costCurrency: account.costCurrency,
               screensTotal: account.screens.length,
               screensUsed: account.screens.length - freeProfiles.length,
               screensFree: freeProfiles.length,
@@ -413,6 +417,8 @@ export function createAssistantTools(userId: string) {
           filas: output.rows.slice(0, MODEL_ROW_LIMIT).map((row) => ({
             servicio: row.serviceName,
             vence: row.expirationDate.slice(0, 10),
+            costo: row.costAmount,
+            monedaCosto: row.costCurrency,
             pantallas: row.screensTotal,
             ocupadas: row.screensUsed,
             libres: row.screensFree,

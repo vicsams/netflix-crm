@@ -38,6 +38,10 @@ export const updateClientSchema = createClientSchema.partial();
 
 export type UpdateClientValues = z.infer<typeof updateClientSchema>;
 
+export const accountCostCurrencySchema = z.enum(["BS", "USDT"]);
+
+export type AccountCostCurrency = z.infer<typeof accountCostCurrencySchema>;
+
 export const createActiveAccountSchema = z.object({
   email: z.email("Correo no válido"),
   password: z.string().min(1, "La contraseña es obligatoria"),
@@ -45,6 +49,13 @@ export const createActiveAccountSchema = z.object({
   expirationDate: z.string().refine((date) => !isNaN(Date.parse(date)), {
     message: "Fecha inválida",
   }),
+  costAmount: z
+    .number({ error: "Ingresa un costo válido" })
+    .positive("El costo debe ser mayor que 0")
+    .optional()
+    .nullable(),
+  costCurrency: accountCostCurrencySchema.optional().nullable(),
+  deductFromBank: z.boolean().optional(),
 });
 
 export type CreateActiveAccountValues = z.infer<

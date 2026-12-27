@@ -113,6 +113,8 @@ model ActiveAccount {
   serviceId      String?  @map("service_id")
   service        Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
   expirationDate DateTime
+  costAmount     Int?     @map("cost_amount")
+  costCurrency   String?  @map("cost_currency")
   userId         String
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt      DateTime @default(now())

@@ -164,6 +164,8 @@ export const ActiveAccountScalarFieldEnum = {
   password: 'password',
   serviceId: 'serviceId',
   expirationDate: 'expirationDate',
+  costAmount: 'costAmount',
+  costCurrency: 'costCurrency',
   userId: 'userId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

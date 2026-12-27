@@ -186,13 +186,6 @@ export type IntNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null
 }
 
-export type EnumClientStatusEnumFilter<$PrismaModel = never> = {
-  equals?: $Enums.ClientStatusEnum | Prisma.EnumClientStatusEnumFieldRefInput<$PrismaModel>
-  in?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
-  notIn?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumClientStatusEnumFilter<$PrismaModel> | $Enums.ClientStatusEnum
-}
-
 export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
   in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
@@ -207,6 +200,13 @@ export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _max?: Prisma.NestedIntNullableFilter<$PrismaModel>
+}
+
+export type EnumClientStatusEnumFilter<$PrismaModel = never> = {
+  equals?: $Enums.ClientStatusEnum | Prisma.EnumClientStatusEnumFieldRefInput<$PrismaModel>
+  in?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumClientStatusEnumFilter<$PrismaModel> | $Enums.ClientStatusEnum
 }
 
 export type EnumClientStatusEnumWithAggregatesFilter<$PrismaModel = never> = {
@@ -471,13 +471,6 @@ export type NestedFloatFilter<$PrismaModel = never> = {
   not?: Prisma.NestedFloatFilter<$PrismaModel> | number
 }
 
-export type NestedEnumClientStatusEnumFilter<$PrismaModel = never> = {
-  equals?: $Enums.ClientStatusEnum | Prisma.EnumClientStatusEnumFieldRefInput<$PrismaModel>
-  in?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
-  notIn?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumClientStatusEnumFilter<$PrismaModel> | $Enums.ClientStatusEnum
-}
-
 export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null
   in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null
@@ -503,6 +496,13 @@ export type NestedFloatNullableFilter<$PrismaModel = never> = {
   gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>
   not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null
+}
+
+export type NestedEnumClientStatusEnumFilter<$PrismaModel = never> = {
+  equals?: $Enums.ClientStatusEnum | Prisma.EnumClientStatusEnumFieldRefInput<$PrismaModel>
+  in?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ClientStatusEnum[] | Prisma.ListEnumClientStatusEnumFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumClientStatusEnumFilter<$PrismaModel> | $Enums.ClientStatusEnum
 }
 
 export type NestedEnumClientStatusEnumWithAggregatesFilter<$PrismaModel = never> = {

@@ -745,14 +745,6 @@ export type SubscriptionUncheckedUpdateManyWithoutClientNestedInput = {
   deleteMany?: Prisma.SubscriptionScalarWhereInput | Prisma.SubscriptionScalarWhereInput[]
 }
 
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EnumClientStatusEnumFieldUpdateOperationsInput = {
   set?: $Enums.ClientStatusEnum
 }
