@@ -3,7 +3,7 @@ import ActiveAccountActions from "@/features/streaming-services/components/activ
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
-import { pickHigherContrastColor } from "@/shared/lib/color";
+import { pickAccessibleAccentColor } from "@/shared/lib/color";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
@@ -65,13 +65,14 @@ PIN: ${formatPin(screen.profilePIN)}`;
     copyToClipboard(textToCopy, "Datos del perfil copiados");
   };
 
-  // Matches --muted (#23242d) in globals.css; pick whichever of the service's
-  // two colors stands out most against the card background
+  // Matches --muted (#23242d) in globals.css: prefer the service background
+  // color when it has acceptable contrast (>= 3:1); otherwise use textColor
   const serviceColor = activeAccount.service
-    ? pickHigherContrastColor("#23242d", [
+    ? pickAccessibleAccentColor(
+        "#23242d",
         activeAccount.service.backgroundColor,
         activeAccount.service.textColor,
-      ])
+      )
     : null;
 
   return (

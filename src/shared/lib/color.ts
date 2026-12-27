@@ -45,22 +45,17 @@ export function getContrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-// Returns the candidate hex color with the highest contrast against `surfaceHex`
-export function pickHigherContrastColor(
+// Returns `preferredHex` when it meets the minimum contrast ratio against
+// `surfaceHex` (default 3:1, WCAG AA for non-text UI indicators); otherwise
+// falls back to `fallbackHex`.
+export function pickAccessibleAccentColor(
   surfaceHex: string,
-  candidates: (string | null | undefined)[],
+  preferredHex: string | null | undefined,
+  fallbackHex: string | null | undefined,
+  minRatio = 3,
 ): string | null {
-  let bestColor: string | null = null;
-  let bestRatio = -1;
-
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const ratio = getContrastRatio(surfaceHex, candidate);
-    if (ratio > bestRatio) {
-      bestRatio = ratio;
-      bestColor = candidate;
-    }
+  if (preferredHex && getContrastRatio(surfaceHex, preferredHex) >= minRatio) {
+    return preferredHex;
   }
-
-  return bestColor;
+  return fallbackHex ?? preferredHex ?? null;
 }
