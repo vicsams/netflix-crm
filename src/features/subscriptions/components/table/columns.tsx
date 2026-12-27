@@ -13,6 +13,7 @@ import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
 import { CheckCheck } from "lucide-react";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   Tooltip,
   TooltipContent,
@@ -61,15 +62,16 @@ export function ServiceBadge({ row }: { row: ClientStatus }) {
   }
 
   return (
-    <Badge
-      className="font-bold"
-      style={{
-        color: service.textColor ?? "#111827",
-        backgroundColor: service.backgroundColor ?? "#f3f4f6",
-      }}
-    >
-      {service.serviceName}
-    </Badge>
+    <div className="flex items-center gap-2">
+      <ServiceLogo
+        serviceName={service.serviceName}
+        imageUrl={service.imageUrl}
+        size="xs"
+      />
+      <span className="truncate text-sm font-medium">
+        {service.serviceName}
+      </span>
+    </div>
   );
 }
 

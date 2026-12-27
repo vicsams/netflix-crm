@@ -90,8 +90,6 @@ model Service {
   description String?
   price       Int
   currency    String   @default("USD")
-  textColor   String   @default("#111827")
-  backgroundColor String @default("#f3f4f6")
   imageUrl    String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt

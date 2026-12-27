@@ -38,7 +38,7 @@ import CreateCostDialog from "@/features/sales/components/CreateCostDialog";
 import ServiceProfitabilitySection from "@/features/sales/components/ServiceProfitabilitySection";
 import {
   salesColumns,
-  type ServiceColors,
+  type ServiceLogos,
 } from "@/features/sales/components/table/columns";
 import { costColumns } from "@/features/sales/components/table/costColumns";
 import {
@@ -154,19 +154,19 @@ export default function SalesSection() {
     queryFn: fetchServices,
   });
 
-  const colors = useMemo<ServiceColors>(
+  const logos = useMemo<ServiceLogos>(
     () =>
       new Map(
         (services.data ?? []).map((s) => [
           s.serviceName.toLowerCase(),
-          { textColor: s.textColor, backgroundColor: s.backgroundColor },
+          s.imageUrl ?? null,
         ]),
       ),
     [services.data],
   );
 
-  const saleTableColumns = useMemo(() => salesColumns(colors), [colors]);
-  const costTableColumns = useMemo(() => costColumns(colors), [colors]);
+  const saleTableColumns = useMemo(() => salesColumns(logos), [logos]);
+  const costTableColumns = useMemo(() => costColumns(logos), [logos]);
 
   const saleRows = useMemo(
     () => salesQuery.data?.rows ?? [],
@@ -412,7 +412,7 @@ export default function SalesSection() {
           <ServiceProfitabilitySection
             saleRows={saleRows}
             costRows={costRows}
-            colors={colors}
+            logos={logos}
             activeService={activeService}
             allServicesKey={ALL_SERVICES}
             onSelectService={setService}
@@ -538,7 +538,7 @@ export default function SalesSection() {
           isMobile ? (
             <SalesList
               data={filteredSales}
-              colors={colors}
+              logos={logos}
               emptyMessage={emptyMessage}
             />
           ) : (
@@ -557,7 +557,7 @@ export default function SalesSection() {
         ) : isMobile ? (
           <CostsList
             data={filteredCosts}
-            colors={colors}
+            logos={logos}
             emptyMessage={emptyMessage}
           />
         ) : (

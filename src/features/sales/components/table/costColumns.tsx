@@ -5,7 +5,7 @@ import CostVoidAction from "@/features/sales/components/CostVoidAction";
 import {
   Amount,
   SaleServiceName,
-  type ServiceColors,
+  type ServiceLogos,
 } from "@/features/sales/components/table/columns";
 import {
   RATE_SOURCE_LABEL,
@@ -14,7 +14,7 @@ import {
 } from "@/features/sales/lib/sales";
 import type { CostRow } from "@/features/sales/types/sale";
 
-export function costColumns(colors: ServiceColors): ColumnDef<CostRow>[] {
+export function costColumns(logos: ServiceLogos): ColumnDef<CostRow>[] {
   return [
     {
       id: "incurredAt",
@@ -41,7 +41,7 @@ export function costColumns(colors: ServiceColors): ColumnDef<CostRow>[] {
       header: "Servicio",
       cell: ({ row }) =>
         row.original.serviceName ? (
-          <SaleServiceName name={row.original.serviceName} colors={colors} />
+          <SaleServiceName name={row.original.serviceName} logos={logos} />
         ) : (
           <span className="text-muted-foreground">-</span>
         ),

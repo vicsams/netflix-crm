@@ -112,8 +112,6 @@ async function main() {
           description: s.description,
           price: s.price,
           currency: s.currency,
-          textColor: s.textColor,
-          backgroundColor: s.backgroundColor,
           imageUrl: s.imageUrl,
           createdAt: s.createdAt,
           createdById: to.id,

@@ -1,16 +1,15 @@
 export type ServiceProps = {
   id: string;
   serviceName: string;
-  description: string;
   price: number;
   currency: string;
-  textColor: string;
-  backgroundColor: string;
+  imageUrl?: string | null;
+  description?: string | null;
 };
 
-export type ServiceActionsProps = {
+export interface ServiceActionsProps {
   service: ServiceProps;
-};
+}
 
 export type UpdateServiceDialogProps = {
   service: ServiceProps;

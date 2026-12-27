@@ -163,8 +163,7 @@ export async function GET(req: Request) {
           select: {
             id: true,
             serviceName: true,
-            textColor: true,
-            backgroundColor: true,
+            imageUrl: true,
           },
         },
         expirationDate: true,

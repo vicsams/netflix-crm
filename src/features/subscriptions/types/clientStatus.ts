@@ -20,8 +20,7 @@ export type ClientStatus = {
   service?: {
     id: string;
     serviceName: string;
-    textColor?: string | null;
-    backgroundColor?: string | null;
+    imageUrl?: string | null;
   } | null;
   screenId: string;
   screen?: { id: string; profileName: string; profilePIN: number } | null;

@@ -40,8 +40,6 @@ export type ServiceMinAggregateOutputType = {
   description: string | null
   price: number | null
   currency: string | null
-  textColor: string | null
-  backgroundColor: string | null
   imageUrl: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -54,8 +52,6 @@ export type ServiceMaxAggregateOutputType = {
   description: string | null
   price: number | null
   currency: string | null
-  textColor: string | null
-  backgroundColor: string | null
   imageUrl: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -68,8 +64,6 @@ export type ServiceCountAggregateOutputType = {
   description: number
   price: number
   currency: number
-  textColor: number
-  backgroundColor: number
   imageUrl: number
   createdAt: number
   updatedAt: number
@@ -92,8 +86,6 @@ export type ServiceMinAggregateInputType = {
   description?: true
   price?: true
   currency?: true
-  textColor?: true
-  backgroundColor?: true
   imageUrl?: true
   createdAt?: true
   updatedAt?: true
@@ -106,8 +98,6 @@ export type ServiceMaxAggregateInputType = {
   description?: true
   price?: true
   currency?: true
-  textColor?: true
-  backgroundColor?: true
   imageUrl?: true
   createdAt?: true
   updatedAt?: true
@@ -120,8 +110,6 @@ export type ServiceCountAggregateInputType = {
   description?: true
   price?: true
   currency?: true
-  textColor?: true
-  backgroundColor?: true
   imageUrl?: true
   createdAt?: true
   updatedAt?: true
@@ -221,8 +209,6 @@ export type ServiceGroupByOutputType = {
   description: string | null
   price: number
   currency: string
-  textColor: string
-  backgroundColor: string
   imageUrl: string | null
   createdAt: Date
   updatedAt: Date
@@ -258,8 +244,6 @@ export type ServiceWhereInput = {
   description?: Prisma.StringNullableFilter<"Service"> | string | null
   price?: Prisma.IntFilter<"Service"> | number
   currency?: Prisma.StringFilter<"Service"> | string
-  textColor?: Prisma.StringFilter<"Service"> | string
-  backgroundColor?: Prisma.StringFilter<"Service"> | string
   imageUrl?: Prisma.StringNullableFilter<"Service"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Service"> | Date | string
@@ -275,8 +259,6 @@ export type ServiceOrderByWithRelationInput = {
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   price?: Prisma.SortOrder
   currency?: Prisma.SortOrder
-  textColor?: Prisma.SortOrder
-  backgroundColor?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -295,8 +277,6 @@ export type ServiceWhereUniqueInput = Prisma.AtLeast<{
   description?: Prisma.StringNullableFilter<"Service"> | string | null
   price?: Prisma.IntFilter<"Service"> | number
   currency?: Prisma.StringFilter<"Service"> | string
-  textColor?: Prisma.StringFilter<"Service"> | string
-  backgroundColor?: Prisma.StringFilter<"Service"> | string
   imageUrl?: Prisma.StringNullableFilter<"Service"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Service"> | Date | string
@@ -312,8 +292,6 @@ export type ServiceOrderByWithAggregationInput = {
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   price?: Prisma.SortOrder
   currency?: Prisma.SortOrder
-  textColor?: Prisma.SortOrder
-  backgroundColor?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -334,8 +312,6 @@ export type ServiceScalarWhereWithAggregatesInput = {
   description?: Prisma.StringNullableWithAggregatesFilter<"Service"> | string | null
   price?: Prisma.IntWithAggregatesFilter<"Service"> | number
   currency?: Prisma.StringWithAggregatesFilter<"Service"> | string
-  textColor?: Prisma.StringWithAggregatesFilter<"Service"> | string
-  backgroundColor?: Prisma.StringWithAggregatesFilter<"Service"> | string
   imageUrl?: Prisma.StringNullableWithAggregatesFilter<"Service"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Service"> | Date | string
@@ -348,8 +324,6 @@ export type ServiceCreateInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -364,8 +338,6 @@ export type ServiceUncheckedCreateInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -380,8 +352,6 @@ export type ServiceUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -396,8 +366,6 @@ export type ServiceUncheckedUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -412,8 +380,6 @@ export type ServiceCreateManyInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -426,8 +392,6 @@ export type ServiceUpdateManyMutationInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -439,8 +403,6 @@ export type ServiceUncheckedUpdateManyInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -463,8 +425,6 @@ export type ServiceCountOrderByAggregateInput = {
   description?: Prisma.SortOrder
   price?: Prisma.SortOrder
   currency?: Prisma.SortOrder
-  textColor?: Prisma.SortOrder
-  backgroundColor?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -481,8 +441,6 @@ export type ServiceMaxOrderByAggregateInput = {
   description?: Prisma.SortOrder
   price?: Prisma.SortOrder
   currency?: Prisma.SortOrder
-  textColor?: Prisma.SortOrder
-  backgroundColor?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -495,8 +453,6 @@ export type ServiceMinOrderByAggregateInput = {
   description?: Prisma.SortOrder
   price?: Prisma.SortOrder
   currency?: Prisma.SortOrder
-  textColor?: Prisma.SortOrder
-  backgroundColor?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -603,8 +559,6 @@ export type ServiceCreateWithoutCreatedByInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -618,8 +572,6 @@ export type ServiceUncheckedCreateWithoutCreatedByInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -662,8 +614,6 @@ export type ServiceScalarWhereInput = {
   description?: Prisma.StringNullableFilter<"Service"> | string | null
   price?: Prisma.IntFilter<"Service"> | number
   currency?: Prisma.StringFilter<"Service"> | string
-  textColor?: Prisma.StringFilter<"Service"> | string
-  backgroundColor?: Prisma.StringFilter<"Service"> | string
   imageUrl?: Prisma.StringNullableFilter<"Service"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Service"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Service"> | Date | string
@@ -676,8 +626,6 @@ export type ServiceCreateWithoutActiveAccountsInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -691,8 +639,6 @@ export type ServiceUncheckedCreateWithoutActiveAccountsInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -722,8 +668,6 @@ export type ServiceUpdateWithoutActiveAccountsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -737,8 +681,6 @@ export type ServiceUncheckedUpdateWithoutActiveAccountsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -752,8 +694,6 @@ export type ServiceCreateWithoutSubscriptionsInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -767,8 +707,6 @@ export type ServiceUncheckedCreateWithoutSubscriptionsInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -798,8 +736,6 @@ export type ServiceUpdateWithoutSubscriptionsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -813,8 +749,6 @@ export type ServiceUncheckedUpdateWithoutSubscriptionsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -828,8 +762,6 @@ export type ServiceCreateManyCreatedByInput = {
   description?: string | null
   price: number
   currency?: string
-  textColor?: string
-  backgroundColor?: string
   imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -841,8 +773,6 @@ export type ServiceUpdateWithoutCreatedByInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -856,8 +786,6 @@ export type ServiceUncheckedUpdateWithoutCreatedByInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -871,8 +799,6 @@ export type ServiceUncheckedUpdateManyWithoutCreatedByInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   price?: Prisma.IntFieldUpdateOperationsInput | number
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  textColor?: Prisma.StringFieldUpdateOperationsInput | string
-  backgroundColor?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -924,8 +850,6 @@ export type ServiceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   description?: boolean
   price?: boolean
   currency?: boolean
-  textColor?: boolean
-  backgroundColor?: boolean
   imageUrl?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -942,8 +866,6 @@ export type ServiceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   description?: boolean
   price?: boolean
   currency?: boolean
-  textColor?: boolean
-  backgroundColor?: boolean
   imageUrl?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -957,8 +879,6 @@ export type ServiceSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   description?: boolean
   price?: boolean
   currency?: boolean
-  textColor?: boolean
-  backgroundColor?: boolean
   imageUrl?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -972,15 +892,13 @@ export type ServiceSelectScalar = {
   description?: boolean
   price?: boolean
   currency?: boolean
-  textColor?: boolean
-  backgroundColor?: boolean
   imageUrl?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   createdById?: boolean
 }
 
-export type ServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "serviceName" | "description" | "price" | "currency" | "textColor" | "backgroundColor" | "imageUrl" | "createdAt" | "updatedAt" | "createdById", ExtArgs["result"]["service"]>
+export type ServiceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "serviceName" | "description" | "price" | "currency" | "imageUrl" | "createdAt" | "updatedAt" | "createdById", ExtArgs["result"]["service"]>
 export type ServiceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   subscriptions?: boolean | Prisma.Service$subscriptionsArgs<ExtArgs>
@@ -1007,8 +925,6 @@ export type $ServicePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     description: string | null
     price: number
     currency: string
-    textColor: string
-    backgroundColor: string
     imageUrl: string | null
     createdAt: Date
     updatedAt: Date
@@ -1444,8 +1360,6 @@ export interface ServiceFieldRefs {
   readonly description: Prisma.FieldRef<"Service", 'String'>
   readonly price: Prisma.FieldRef<"Service", 'Int'>
   readonly currency: Prisma.FieldRef<"Service", 'String'>
-  readonly textColor: Prisma.FieldRef<"Service", 'String'>
-  readonly backgroundColor: Prisma.FieldRef<"Service", 'String'>
   readonly imageUrl: Prisma.FieldRef<"Service", 'String'>
   readonly createdAt: Prisma.FieldRef<"Service", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Service", 'DateTime'>

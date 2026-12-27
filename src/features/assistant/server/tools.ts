@@ -13,7 +13,6 @@ import { isUniqueViolation } from "@/shared/lib/db-errors";
 import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { currentMonth, dayOf, dayStart } from "@/features/sales/lib/month";
 import {
-  defaultServiceColors,
   formatBsCents,
   formatUsdtCents,
   resolveActiveAccount,
@@ -21,6 +20,7 @@ import {
   resolveService,
   resolveSubscription,
 } from "@/features/assistant/server/resolvers";
+import { resolveServiceLogo } from "@/features/streaming-services/lib/predefined-services";
 import {
   executeCreateSubscription,
   executeRenewSubscription,
@@ -967,45 +967,31 @@ export function createAssistantTools(userId: string) {
 
     crearServicio: tool({
       description:
-        "Crea un nuevo servicio de streaming en el catálogo con su precio mensual en USD.",
+        "Crea un nuevo servicio de streaming en el catálogo con su precio mensual en USD (asigna automáticamente el logo predefinido si coincide con Netflix, HBO Max, Prime Video, Crunchyroll, Disney+, Spotify, Apple Music, YouTube Music, Apple TV+ o Paramount+).",
       inputSchema: z.object({
         nombre: z
           .string()
           .trim()
           .min(1, "El nombre es obligatorio")
-          .describe("Nombre del servicio (ej. Netflix, Disney+, Max)."),
+          .describe("Nombre del servicio (ej. Netflix, Disney+, HBO Max)."),
         precioUsd: z
           .number()
           .nonnegative("El precio no puede ser negativo")
           .describe("Precio mensual del servicio en USD (ej. 3.5)."),
         descripcion: z.string().trim().optional(),
-        colorFondo: z
-          .string()
-          .regex(/^#[0-9a-fA-F]{6}$/)
-          .optional()
-          .describe("Color HEX de fondo opcional (ej. #e50914)."),
-        colorTexto: z
-          .string()
-          .regex(/^#[0-9a-fA-F]{6}$/)
-          .optional()
-          .describe("Color HEX de texto opcional (ej. #ffffff)."),
       }),
       execute: async ({
         nombre,
         precioUsd,
         descripcion,
-        colorFondo,
-        colorTexto,
       }): Promise<AgentActionResult> => {
-        const defaults = defaultServiceColors(nombre);
         const created = await prisma.service.create({
           data: {
             serviceName: nombre.trim(),
             price: Math.round(precioUsd * 100),
             currency: "USD",
             description: descripcion?.trim() || null,
-            backgroundColor: colorFondo ?? defaults.backgroundColor,
-            textColor: colorTexto ?? defaults.textColor,
+            imageUrl: resolveServiceLogo(nombre),
             createdById: userId,
           },
           select: { id: true, serviceName: true, price: true, currency: true },
@@ -1029,7 +1015,7 @@ export function createAssistantTools(userId: string) {
 
     editarServicio: tool({
       description:
-        "Edita el nombre, precio en USD o colores de un servicio del catálogo.",
+        "Edita el nombre, precio en USD o descripción de un servicio del catálogo.",
       inputSchema: z.object({
         servicioId: z.string().optional().describe("ID interno del servicio."),
         nombreActual: z
@@ -1039,14 +1025,6 @@ export function createAssistantTools(userId: string) {
         nuevoNombre: z.string().trim().min(1).optional(),
         nuevoPrecioUsd: z.number().nonnegative().optional(),
         descripcion: z.string().trim().optional(),
-        colorFondo: z
-          .string()
-          .regex(/^#[0-9a-fA-F]{6}$/)
-          .optional(),
-        colorTexto: z
-          .string()
-          .regex(/^#[0-9a-fA-F]{6}$/)
-          .optional(),
       }),
       execute: async ({
         servicioId,
@@ -1054,8 +1032,6 @@ export function createAssistantTools(userId: string) {
         nuevoNombre,
         nuevoPrecioUsd,
         descripcion,
-        colorFondo,
-        colorTexto,
       }): Promise<AgentActionResult> => {
         const resolved = await resolveService(userId, {
           serviceId: servicioId,
@@ -1080,8 +1056,6 @@ export function createAssistantTools(userId: string) {
             ...(descripcion !== undefined && {
               description: descripcion.trim() || null,
             }),
-            ...(colorFondo && { backgroundColor: colorFondo }),
-            ...(colorTexto && { textColor: colorTexto }),
           },
           select: { id: true, serviceName: true, price: true, currency: true },
         });

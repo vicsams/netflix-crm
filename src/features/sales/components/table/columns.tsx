@@ -1,8 +1,8 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@/shared/components/ui/badge";
 import SaleVoidAction from "@/features/sales/components/SaleVoidAction";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   RATE_SOURCE_LABEL,
   SALE_KIND_LABEL,
@@ -12,38 +12,23 @@ import {
 } from "@/features/sales/lib/sales";
 import type { SaleRow } from "@/features/sales/types/sale";
 
-export type ServiceColors = Map<
-  string,
-  { textColor: string; backgroundColor: string }
->;
+export type ServiceLogos = Map<string, string | null>;
 
-// The service in its current colors when it still exists, else a neutral
-// badge (sales and costs keep the name even after the service is deleted)
+// Displays the service logo alongside its name (using predefined fallback if
+// the service was deleted or has no custom imageUrl)
 export function SaleServiceName({
   name,
-  colors,
+  logos,
 }: {
   name: string;
-  colors: ServiceColors;
+  logos: ServiceLogos;
 }) {
-  const service = colors.get(name.toLowerCase());
-  if (!service) {
-    return (
-      <Badge variant="secondary" className="font-bold">
-        {name}
-      </Badge>
-    );
-  }
+  const imageUrl = logos.get(name.toLowerCase()) ?? null;
   return (
-    <Badge
-      className="font-bold"
-      style={{
-        color: service.textColor,
-        backgroundColor: service.backgroundColor,
-      }}
-    >
-      {name}
-    </Badge>
+    <div className="flex items-center gap-2">
+      <ServiceLogo serviceName={name} imageUrl={imageUrl} size="xs" />
+      <span className="truncate text-sm font-medium">{name}</span>
+    </div>
   );
 }
 
@@ -64,7 +49,7 @@ export function Amount({
   );
 }
 
-export function salesColumns(colors: ServiceColors): ColumnDef<SaleRow>[] {
+export function salesColumns(logos: ServiceLogos): ColumnDef<SaleRow>[] {
   return [
     {
       id: "soldAt",
@@ -83,7 +68,7 @@ export function salesColumns(colors: ServiceColors): ColumnDef<SaleRow>[] {
       id: "service",
       header: "Servicio",
       cell: ({ row }) => (
-        <SaleServiceName name={row.original.serviceName} colors={colors} />
+        <SaleServiceName name={row.original.serviceName} logos={logos} />
       ),
     },
     {

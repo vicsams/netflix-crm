@@ -19,41 +19,6 @@ export function formatUsdtCents(cents: number) {
   return `${formatMoney(cents / 100)} USDT`;
 }
 
-export function defaultServiceColors(serviceName: string): {
-  backgroundColor: string;
-  textColor: string;
-} {
-  const lower = serviceName.toLowerCase();
-  if (lower.includes("netflix")) {
-    return { backgroundColor: "#e50914", textColor: "#ffffff" };
-  }
-  if (lower.includes("disney")) {
-    return { backgroundColor: "#113ccf", textColor: "#ffffff" };
-  }
-  if (lower.includes("max") || lower.includes("hbo")) {
-    return { backgroundColor: "#5b21b6", textColor: "#ffffff" };
-  }
-  if (lower.includes("prime") || lower.includes("amazon")) {
-    return { backgroundColor: "#00a8e1", textColor: "#0f172a" };
-  }
-  if (lower.includes("spotify")) {
-    return { backgroundColor: "#1db954", textColor: "#052e16" };
-  }
-  if (lower.includes("crunchyroll")) {
-    return { backgroundColor: "#f47521", textColor: "#ffffff" };
-  }
-  if (lower.includes("youtube")) {
-    return { backgroundColor: "#dc2626", textColor: "#ffffff" };
-  }
-  if (lower.includes("paramount")) {
-    return { backgroundColor: "#0064ff", textColor: "#ffffff" };
-  }
-  if (lower.includes("apple")) {
-    return { backgroundColor: "#27272a", textColor: "#f4f4f5" };
-  }
-  return { backgroundColor: "#334155", textColor: "#f8fafc" };
-}
-
 export async function resolveClient(
   userId: string,
   query: { clientId?: string; clientName?: string; phoneNumber?: string },
@@ -148,8 +113,7 @@ export async function resolveService(
     serviceName: string;
     price: number;
     currency: string;
-    textColor: string;
-    backgroundColor: string;
+    imageUrl: string | null;
     _count: { activeAccounts: number; subscriptions: number };
   }>
 > {
@@ -161,8 +125,7 @@ export async function resolveService(
         serviceName: true,
         price: true,
         currency: true,
-        textColor: true,
-        backgroundColor: true,
+        imageUrl: true,
         _count: { select: { activeAccounts: true, subscriptions: true } },
       },
     });
@@ -184,8 +147,7 @@ export async function resolveService(
       serviceName: true,
       price: true,
       currency: true,
-      textColor: true,
-      backgroundColor: true,
+      imageUrl: true,
       _count: { select: { activeAccounts: true, subscriptions: true } },
     },
     orderBy: { serviceName: "asc" },

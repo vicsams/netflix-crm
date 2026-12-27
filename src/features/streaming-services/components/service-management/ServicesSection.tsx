@@ -8,6 +8,7 @@ import { getErrorMessage } from "@/shared/lib/errors";
 import { fetchServices } from "@/features/streaming-services/services/service-management/services";
 import type { ServiceProps } from "@/features/streaming-services/types/service";
 import ServiceActions from "@/features/streaming-services/components/service-management/ServiceActions";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   Item,
   ItemActions,
@@ -95,7 +96,7 @@ export default function ServicesSection() {
           </div>
         )}
         {isError && (
-          <div className="text-destructive">
+          <div className="text-destructive px-4 pb-4">
             {getErrorMessage(error, "No se pudieron cargar los servicios")}
           </div>
         )}
@@ -110,42 +111,29 @@ export default function ServicesSection() {
           <div
             className={`grid grid-cols-3 gap-4 px-4 pb-4 transition-all duration-300 ease-in-out max-2xl:grid-cols-2 max-lg:grid-cols-1 ${serviceIsOpen ? "" : "transition-discrete max-sm:hidden max-sm:opacity-0"}`}
           >
-            {data.map((service: ServiceProps) => {
-              const textColor = service.textColor ?? "#111827";
-              const backgroundColor = service.backgroundColor ?? "#f3f4f6";
-
-              return (
-                <Item
-                  key={service.id}
-                  className={`col-span-1 items-center rounded-lg shadow-md transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
-                  style={{
-                    backgroundColor,
-                    // transitionDelay: `${index * 60}ms`,
-                  }}
-                >
-                  <ItemContent>
-                    <ItemTitle
-                      style={{
-                        color: textColor,
-                      }}
-                      className="text-lg font-bold"
-                    >
-                      {service.serviceName}
-                    </ItemTitle>
-                    <ItemDescription
-                      style={{ color: textColor }}
-                      className="text-md font-medium"
-                    >
-                      Precio: {(service.price / 100).toFixed(2)}{" "}
-                      {service.currency}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions>
-                    <ServiceActions service={service} />
-                  </ItemActions>
-                </Item>
-              );
-            })}
+            {data.map((service: ServiceProps) => (
+              <Item
+                key={service.id}
+                className={`bg-muted hover:bg-secondary/90 border-border/60 col-span-1 items-center gap-3 rounded-lg border transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
+              >
+                <ServiceLogo
+                  serviceName={service.serviceName}
+                  imageUrl={service.imageUrl}
+                  size="md"
+                />
+                <ItemContent className="min-w-0">
+                  <ItemTitle className="text-foreground truncate text-base font-bold">
+                    {service.serviceName}
+                  </ItemTitle>
+                  <ItemDescription className="text-muted-foreground text-xs font-medium">
+                    {(service.price / 100).toFixed(2)} {service.currency}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <ServiceActions service={service} />
+                </ItemActions>
+              </Item>
+            ))}
           </div>
         )}
       </div>

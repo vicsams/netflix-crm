@@ -5,11 +5,11 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
-import { pickAccessibleAccentColor } from "@/shared/lib/color";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
 import { formatAccessCredentials } from "@/features/subscriptions/lib/credentials";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   Item,
   ItemContent,
@@ -97,27 +97,19 @@ export default function ActiveAccountCard({
     copyToClipboard(textToCopy, "Datos del perfil copiados");
   };
 
-  // Matches --muted (#23242d) in globals.css: prefer the service background
-  // color when it has acceptable contrast (>= 3:1); otherwise use textColor
-  const serviceColor = activeAccount.service
-    ? pickAccessibleAccentColor(
-        "#23242d",
-        activeAccount.service.backgroundColor,
-        activeAccount.service.textColor,
-      )
-    : null;
-
   const { total: totalScreens, free: freeScreens } =
     getAccountScreenStats(activeAccount);
   const expiryAlert = getAccountExpirationAlert(activeAccount.expirationDate);
 
   return (
-    <Item
-      className="bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border border-l-4 p-0 transition-colors"
-      style={serviceColor ? { borderLeftColor: serviceColor } : undefined}
-    >
-      <div className="border-border/60 flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <Item className="bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border p-0 transition-colors">
+      <div className="border-border/60 flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <ServiceLogo
+            serviceName={activeAccount.service?.serviceName}
+            imageUrl={activeAccount.service?.imageUrl}
+            size="sm"
+          />
           <p
             className={`truncate text-sm font-semibold ${
               activeAccount.service
