@@ -9,6 +9,7 @@ import ClientStatusTable from "@/features/subscriptions/components/ClientStatusT
 import ClientsTable from "@/features/clients/components/ClientsTable";
 import SalesSection from "@/features/sales/components/SalesSection";
 import VerifiedToast from "@/features/auth/components/VerifiedToast";
+import { LayoutDashboard, TrendingUp, Users } from "lucide-react";
 import {
   Tabs,
   TabsContent,
@@ -43,18 +44,29 @@ export default async function DashboardPage({
     >
       {verified && <VerifiedToast message="¡Correo verificado! Bienvenido." />}
       <Tabs defaultValue="panel-principal" className="w-full gap-4">
-        <TabsList
-          variant="line"
-          className="w-full justify-start gap-0 rounded-none px-0"
-        >
-          <TabsTrigger value="panel-principal" className="px-4">
-            Panel Principal
+        <TabsList className="w-full justify-start overflow-x-auto sm:w-fit">
+          <TabsTrigger
+            value="panel-principal"
+            className="px-2.5 text-xs sm:flex-none sm:px-4 sm:text-sm"
+          >
+            <LayoutDashboard aria-hidden="true" />
+            <span>
+              Panel<span className="max-sm:hidden"> Principal</span>
+            </span>
           </TabsTrigger>
-          <TabsTrigger value="clientes" className="px-4">
-            Clientes
+          <TabsTrigger
+            value="clientes"
+            className="px-2.5 text-xs sm:flex-none sm:px-4 sm:text-sm"
+          >
+            <Users aria-hidden="true" />
+            <span>Clientes</span>
           </TabsTrigger>
-          <TabsTrigger value="finanzas" className="px-4">
-            Finanzas
+          <TabsTrigger
+            value="finanzas"
+            className="px-2.5 text-xs sm:flex-none sm:px-4 sm:text-sm"
+          >
+            <TrendingUp aria-hidden="true" />
+            <span>Finanzas</span>
           </TabsTrigger>
         </TabsList>
 

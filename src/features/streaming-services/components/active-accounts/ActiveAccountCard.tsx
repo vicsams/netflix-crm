@@ -1,11 +1,15 @@
 import { useId, useState } from "react";
+import { differenceInCalendarDays } from "date-fns";
 import ActiveAccountActions from "@/features/streaming-services/components/active-accounts/ActiveAccountActions";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
+import { pickAccessibleAccentColor } from "@/shared/lib/color";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
+import { formatAccessCredentials } from "@/features/subscriptions/lib/credentials";
 import {
   Item,
   ItemContent,
@@ -19,7 +23,7 @@ import {
 import UpdateScreenDialog from "./UpdateScreenDialog";
 import type { ScreenProps } from "@/features/streaming-services/types/screen";
 import type { ActiveAccountProps } from "@/features/streaming-services/types/activeAccount";
-import { ChevronDown, Copy } from "lucide-react";
+import { AlertTriangle, ChevronDown, Copy } from "lucide-react";
 import useIsMobile from "@/shared/hooks/useIsMobile";
 
 function CopyButton({
@@ -37,11 +41,38 @@ function CopyButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="text-muted-foreground hover:text-foreground min-h-6 min-w-6 size-6 shrink-0"
+      className="text-muted-foreground hover:text-foreground size-6 min-h-6 min-w-6 shrink-0"
     >
       <Copy aria-hidden="true" className="size-3.5" />
     </Button>
   );
+}
+
+export function getAccountExpirationAlert(expirationDate: Date | string) {
+  const days = differenceInCalendarDays(new Date(expirationDate), new Date());
+  if (days < 0) {
+    return { kind: "expired" as const, label: "Vencida" };
+  }
+  if (days === 0) {
+    return { kind: "soon" as const, label: "Vence hoy" };
+  }
+  if (days <= 3) {
+    return {
+      kind: "soon" as const,
+      label: `Vence en ${days} ${days === 1 ? "día" : "días"}`,
+    };
+  }
+  return null;
+}
+
+export function getAccountScreenStats(activeAccount: ActiveAccountProps) {
+  const screens = activeAccount.screens ?? [];
+  const total = screens.length;
+  const occupied = screens.filter(
+    (screen) => (screen.occupants?.length ?? 0) > 0,
+  ).length;
+  const free = Math.max(0, total - occupied);
+  return { total, occupied, free };
 }
 
 export default function ActiveAccountCard({
@@ -57,41 +88,78 @@ export default function ActiveAccountCard({
   const isMobile = useIsMobile();
 
   const handleCopyProfile = (screen: ScreenProps) => {
-    const textToCopy = `Correo electrónico: ${activeAccount.email}
-Contraseña: ${activeAccount.password}
-Perfil: ${screen.profileName}
-PIN: ${formatPin(screen.profilePIN)}`;
+    const textToCopy = formatAccessCredentials({
+      email: activeAccount.email,
+      password: activeAccount.password,
+      profileName: screen.profileName,
+      profilePIN: screen.profilePIN,
+    });
     copyToClipboard(textToCopy, "Datos del perfil copiados");
   };
 
-  // No border: the card reads as a card by sitting one surface step above
-  // its section (muted on card), and one more on hover
+  // Matches --muted (#23242d) in globals.css: prefer the service background
+  // color when it has acceptable contrast (>= 3:1); otherwise use textColor
+  const serviceColor = activeAccount.service
+    ? pickAccessibleAccentColor(
+        "#23242d",
+        activeAccount.service.backgroundColor,
+        activeAccount.service.textColor,
+      )
+    : null;
+
+  const { total: totalScreens, free: freeScreens } =
+    getAccountScreenStats(activeAccount);
+  const expiryAlert = getAccountExpirationAlert(activeAccount.expirationDate);
+
   return (
-    <Item className="bg-muted hover:bg-secondary col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-xl p-0">
-      {/* Header in the service's exact colors, with the name and the menu */}
-      <div
-        className={`flex items-center justify-between gap-2 pr-2 pl-4 ${
-          activeAccount.service ? "" : "bg-secondary text-muted-foreground"
-        }`}
-        style={
-          activeAccount.service
-            ? {
-                backgroundColor:
-                  activeAccount.service.backgroundColor ?? "#f3f4f6",
-                color: activeAccount.service.textColor ?? "#111827",
+    <Item
+      className="bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border border-l-4 p-0 transition-colors"
+      style={serviceColor ? { borderLeftColor: serviceColor } : undefined}
+    >
+      <div className="border-border/60 flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <p
+            className={`truncate text-sm font-semibold ${
+              activeAccount.service
+                ? "text-foreground"
+                : "text-muted-foreground"
+            }`}
+          >
+            {activeAccount.service?.serviceName ?? "Sin servicio"}
+          </p>
+          {totalScreens > 0 && (
+            <Badge
+              variant="outline"
+              className={
+                freeScreens > 0
+                  ? "border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0 text-[11px] font-medium text-emerald-400"
+                  : "border-border bg-background/40 text-muted-foreground px-1.5 py-0 text-[11px] font-medium"
               }
-            : undefined
-        }
-      >
-        <p className="truncate text-base font-bold">
-          {activeAccount.service?.serviceName ?? "Sin servicio"}
-        </p>
+            >
+              {freeScreens}/{totalScreens}{" "}
+              {freeScreens === 1 ? "libre" : "libres"}
+            </Badge>
+          )}
+          {expiryAlert && (
+            <Badge
+              variant="outline"
+              className={
+                expiryAlert.kind === "expired"
+                  ? "border-destructive/50 bg-destructive/15 text-destructive gap-1 px-1.5 py-0 text-[11px] font-medium"
+                  : "gap-1 border-amber-500/50 bg-amber-500/15 px-1.5 py-0 text-[11px] font-medium text-amber-400"
+              }
+            >
+              <AlertTriangle aria-hidden="true" className="size-3" />
+              {expiryAlert.label}
+            </Badge>
+          )}
+        </div>
         <ActiveAccountActions activeAccount={activeAccount} />
       </div>
 
-      <ItemContent className="p-4">
+      <ItemContent className="p-3.5">
         <div className="flex w-full flex-col justify-between sm:flex-row">
-          <div>
+          <div className="min-w-0">
             <ItemDescription className="text-foreground flex items-center gap-1">
               <span className="font-semibold">Correo:</span>
               <span className="truncate">{activeAccount.email}</span>
@@ -156,28 +224,47 @@ PIN: ${formatPin(screen.profilePIN)}`;
               }`}
             >
               {activeAccount.screens.map((screen) => {
-                const screenPayload = {
+                const screenPayload: ScreenProps = {
                   ...screen,
                   activeAccountId: activeAccount.id,
                 };
+                const occupants = screen.occupants ?? [];
+                const occupantLabel =
+                  occupants.length > 0
+                    ? occupants.map((o) => o.clientName).join(", ")
+                    : null;
+
                 const editButton = (
                   <button
                     type="button"
-                    className="focus-visible:outline-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-full py-1.5 pr-2 pl-4 text-left text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2"
+                    className="focus-visible:outline-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-l-lg py-1.5 pr-2 pl-3 text-left text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2"
                     onClick={() => setSelectedScreen(screenPayload)}
                   >
-                    <span className="truncate">{screen.profileName}</span>
-                    <Separator orientation="vertical" className="h-4" />
-                    <span className="text-muted-foreground shrink-0 text-xs">
-                      PIN: {formatPin(screen.profilePIN)}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate">{screen.profileName}</span>
+                        <Separator orientation="vertical" className="h-3.5" />
+                        <span className="text-muted-foreground shrink-0 text-xs">
+                          PIN: {formatPin(screen.profilePIN)}
+                        </span>
+                      </div>
+                      <p
+                        className={`truncate text-[11px] font-normal ${
+                          occupantLabel
+                            ? "text-muted-foreground"
+                            : "text-emerald-400"
+                        }`}
+                      >
+                        {occupantLabel ? `En uso: ${occupantLabel}` : "Libre"}
+                      </p>
+                    </div>
                   </button>
                 );
 
                 return (
                   <div
                     key={screen.id}
-                    className="group text-foreground flex items-center justify-between gap-1 rounded-full border transition-colors"
+                    className="group text-foreground bg-background/40 border-border/70 flex items-center justify-between gap-1 rounded-lg border transition-colors"
                   >
                     {isMobile ? (
                       editButton
@@ -194,7 +281,7 @@ PIN: ${formatPin(screen.profilePIN)}`;
                       variant="ghost"
                       size="icon"
                       aria-label={`Copiar datos del perfil ${screen.profileName}`}
-                      className="hover:bg-accent! h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-full"
+                      className="hover:bg-accent! h-7 min-h-7 w-7 min-w-7 shrink-0 rounded-md"
                       onClick={() => handleCopyProfile(screenPayload)}
                     >
                       <Copy aria-hidden="true" className="h-4 w-4" />

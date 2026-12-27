@@ -98,14 +98,20 @@ const SEARCH_FIELDS: SearchField[] = [
 ];
 
 type DerivedStatus = ReturnType<typeof getDerivedStatus>;
-type StatusFilter = "ALL" | DerivedStatus;
+type StatusFilter = "ALL" | "TO_COLLECT" | DerivedStatus;
 
 const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "ALL", label: "Todos" },
+  { value: "TO_COLLECT", label: "Por cobrar" },
   { value: "NEAR_EXPIRATION", label: "Cerca de expirar" },
   { value: "ACTIVE", label: "Activos" },
   { value: "EXPIRED", label: "Expirados" },
 ];
+
+function isToCollect(row: ClientStatus) {
+  const status = getDerivedStatus(row);
+  return status === "NEAR_EXPIRATION" || status === "EXPIRED";
+}
 
 type SortOrder = "UPCOMING" | "LATEST_EXPIRATION" | "NEWEST";
 
@@ -206,11 +212,18 @@ export default function ClientStatusTable() {
   const statusCounts = React.useMemo(() => {
     const counts: Record<StatusFilter, number> = {
       ALL: searchedStatuses.length,
+      TO_COLLECT: 0,
       ACTIVE: 0,
       NEAR_EXPIRATION: 0,
       EXPIRED: 0,
     };
-    for (const row of searchedStatuses) counts[getDerivedStatus(row)] += 1;
+    for (const row of searchedStatuses) {
+      const derived = getDerivedStatus(row);
+      counts[derived] += 1;
+      if (derived === "NEAR_EXPIRATION" || derived === "EXPIRED") {
+        counts.TO_COLLECT += 1;
+      }
+    }
     return counts;
   }, [searchedStatuses]);
 
@@ -218,11 +231,21 @@ export default function ClientStatusTable() {
     const rows =
       statusFilter === "ALL"
         ? searchedStatuses
-        : searchedStatuses.filter(
-            (row) => getDerivedStatus(row) === statusFilter,
-          );
+        : statusFilter === "TO_COLLECT"
+          ? searchedStatuses.filter(isToCollect)
+          : searchedStatuses.filter(
+              (row) => getDerivedStatus(row) === statusFilter,
+            );
 
-    return rows.toSorted((a, b) => compareRows(a, b, sortOrder));
+    return rows.toSorted((a, b) => {
+      // In "Por cobrar", surface subscriptions that haven't been reminded yet first
+      if (statusFilter === "TO_COLLECT") {
+        const aReminded = !!a.reminderSentAt;
+        const bReminded = !!b.reminderSentAt;
+        if (aReminded !== bReminded) return aReminded ? 1 : -1;
+      }
+      return compareRows(a, b, sortOrder);
+    });
   }, [searchedStatuses, statusFilter, sortOrder]);
 
   const emptyMessage =
@@ -246,7 +269,7 @@ export default function ClientStatusTable() {
             <Select value={searchField} onValueChange={setSearchField}>
               <SelectTrigger
                 aria-label="Campo de búsqueda"
-                className="bg-muted w-30 rounded-r-none"
+                className="bg-muted w-30 shrink-0 rounded-r-none"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -258,7 +281,7 @@ export default function ClientStatusTable() {
                 ))}
               </SelectContent>
             </Select>
-            <div className="relative w-80 max-sm:w-full">
+            <div className="relative min-w-0 flex-1 sm:w-80 sm:flex-none">
               <Search
                 aria-hidden="true"
                 className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
@@ -278,7 +301,7 @@ export default function ClientStatusTable() {
                 <button
                   type="button"
                   onClick={() => setSearchTerm("")}
-                  className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded focus-visible:outline-2"
+                  className="text-muted-foreground hover:text-foreground focus-visible:outline-ring absolute top-1/2 right-2 flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded-md focus-visible:outline-2"
                 >
                   <span className="sr-only">Limpiar búsqueda</span>
                   <X aria-hidden="true" className="h-4 w-4" />

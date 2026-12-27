@@ -82,3 +82,8 @@ export type Sale = Prisma.SaleModel
  * 
  */
 export type Cost = Prisma.CostModel
+/**
+ * Model UserPreference
+ * 
+ */
+export type UserPreference = Prisma.UserPreferenceModel

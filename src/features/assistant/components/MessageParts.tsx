@@ -18,7 +18,7 @@ export default function MessageParts({
 }) {
   if (message.role === "user") {
     return (
-      <div className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 text-sm whitespace-pre-wrap">
+      <div className="bg-muted ml-auto w-fit max-w-[85%] rounded-xl rounded-br-sm px-3 py-2 text-sm whitespace-pre-wrap">
         {message.parts.map((part) => (part.type === "text" ? part.text : ""))}
       </div>
     );

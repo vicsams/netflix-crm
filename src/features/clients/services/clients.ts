@@ -1,8 +1,18 @@
 import axiosInstance from "@/shared/lib/axiosInstance";
-import { Client } from "@/features/clients/types/client";
+import type {
+  Client,
+  ClientHistoryResponse,
+} from "@/features/clients/types/client";
 
 export async function fetchClients(): Promise<Client[]> {
   const response = await axiosInstance.get("/clients");
+  return response.data;
+}
+
+export async function fetchClientHistory(
+  id: string,
+): Promise<ClientHistoryResponse> {
+  const response = await axiosInstance.get(`/clients/${id}/history`);
   return response.data;
 }
 

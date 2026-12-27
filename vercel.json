@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/schedules/daily-digest/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "daily-expiration-digest": {
+      "schedule": "0 8 * * *",
+      "timezone": "America/Caracas",
+      "function": "api/schedules/daily-digest"
+    }
+  }
+}

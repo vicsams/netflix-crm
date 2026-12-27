@@ -5,7 +5,7 @@ import type { SaleInput } from "@/features/sales/server/sales";
 export type CreateClientStatusPayload = {
   // How the price was computed; when sent, the server records the sale
   sale?: SaleInput;
-  clientId: string;
+  clientId?: string;
   clientName?: string;
   phoneNumber?: string;
   activeAccountId: string;
@@ -14,6 +14,7 @@ export type CreateClientStatusPayload = {
   amount?: number | null;
   status: "ACTIVE" | "EXPIRED" | "NEAR_EXPIRATION";
   expirationDate?: string | null;
+  reminderSentAt?: string | null;
 };
 
 export async function createClientStatus(data: CreateClientStatusPayload) {

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/shared/lib/db";
 import { requireUser } from "@/shared/lib/session";
 import { createScreenSchema } from "@/features/streaming-services/schemas";
+import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 
 export async function POST(req: NextRequest) {
   try {
@@ -74,11 +75,41 @@ export async function GET(req: NextRequest) {
         activeAccount: {
           select: { email: true },
         },
+        subscriptions: {
+          where: { userId, status: { not: "EXPIRED" } },
+          select: {
+            id: true,
+            clientId: true,
+            status: true,
+            expirationDate: true,
+            purchaseDate: true,
+            client: { select: { clientName: true } },
+          },
+        },
       },
       orderBy: { profileName: "asc" },
     });
 
-    return NextResponse.json(screens);
+    const mapped = screens.map(({ subscriptions, ...screen }) => ({
+      ...screen,
+      occupants: subscriptions
+        .filter(
+          (sub) =>
+            getDerivedStatus({
+              status: sub.status,
+              expirationDate: sub.expirationDate?.toISOString() ?? null,
+            }) !== "EXPIRED",
+        )
+        .map((sub) => ({
+          subscriptionId: sub.id,
+          clientId: sub.clientId,
+          clientName: sub.client.clientName,
+          expirationDate: sub.expirationDate?.toISOString() ?? null,
+          status: sub.status,
+        })),
+    }));
+
+    return NextResponse.json(mapped);
   } catch {
     return NextResponse.json(
       { message: "No se pudieron cargar las pantallas" },

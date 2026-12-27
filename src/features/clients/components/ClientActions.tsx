@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Button } from "@/shared/components/ui/button";
-import { MoreHorizontal, Pencil, Trash } from "lucide-react";
+import { History, MoreHorizontal, Pencil, Trash } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +28,10 @@ import {
 import { Spinner } from "@/shared/components/ui/spinner";
 import { ClientActionsProps } from "@/features/clients/types/client";
 
-export default function ClientActions({ client }: ClientActionsProps) {
+export default function ClientActions({
+  client,
+  onViewHistory,
+}: ClientActionsProps) {
   const [showUpdateDialog, setShowUpdateDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -109,6 +112,12 @@ export default function ClientActions({ client }: ClientActionsProps) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {onViewHistory && (
+            <DropdownMenuItem onClick={() => onViewHistory(client)}>
+              <History className="h-4 w-4" />
+              <span>Ver historial</span>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onClick={() => {
               setErrorMessage(null);
