@@ -111,7 +111,7 @@ export default function ActiveAccountsSection() {
 
   return (
     <section
-      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none max-sm:col-span-1 ${accountIsOpen ? "max-sm:max-h-120" : "max-sm:max-h-17 max-sm:overflow-y-hidden"}`}
+      className={`bg-card border-border col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl border shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none max-sm:col-span-1 ${accountIsOpen ? "max-sm:max-h-120" : "max-sm:max-h-17 max-sm:overflow-y-hidden"}`}
     >
       <div className="bg-card sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-4">
         {isMobile ? (

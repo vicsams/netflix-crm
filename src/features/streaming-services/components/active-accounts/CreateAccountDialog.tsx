@@ -188,7 +188,12 @@ export default function CreateAccountDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Crear Cuenta</Button>
+        <Button
+          variant="outline"
+          className="border-primary/60 bg-primary/18 text-foreground hover:bg-primary/28 hover:border-primary"
+        >
+          Crear Cuenta
+        </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

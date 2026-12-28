@@ -37,6 +37,12 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* Obsidian Violet elevation tokens */
+  --color-sunken: var(--sunken);
+  --color-border-card: var(--border-card);
+  --color-border-hover: var(--border-hover);
+  --color-table-header: var(--table-header);
+  --color-text-tertiary: var(--text-tertiary);
   /* Brand colors as utilities: bg-lumina-purple, text-lumina-crimson-light… */
   --color-lumina-ink: var(--lumina-ink);
   --color-lumina-purple: var(--lumina-purple);
@@ -53,13 +59,15 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-/* Lumina Play palette, dark only. Brand colors from the logo:
-     ink #0c0d12 · purple #5f2673 · crimson #a51d35 · cream #f8f2e2
-   Pure purple/crimson are too dark for text on ink (1.9:1 and 2.6:1), so
-   text and icons use the -light tints (7.3:1 and 5.5:1).
-   Containers have no borders: each layer is one surface step lighter than
-   the one below (ink page, card, muted, secondary on hover). Borders stay
-   on controls, dividers and floating elements */
+/* Lumina Play palette: "Obsidian Violet" (dark only).
+   Luminosity elevation ladder (~4-5% lightness step per layer):
+     Level -1 (Sunken inputs/selects): #0B0B11
+     Level  0 (Base page background):  #09090E
+     Level  1 (Sections/containers):   #12121B  border rgba(255,255,255,0.06)
+     Level  2 (Internal cards):        #1C1C28  border rgba(255,255,255,0.10) + top highlight
+     Level  3 (Elevated/hover):        #262636  border rgba(255,255,255,0.18)
+   Brand accent (#9333EA violet / #C026D3 fuchsia) is kept distinct from
+   destructive/expired red (#FB7185) for clear visual scanning. */
 :root,
 .dark {
   color-scheme: dark;
@@ -68,51 +76,52 @@
   scrollbar-color: var(--secondary) var(--background);
   --radius: 0.625rem;
 
-  --lumina-ink: #0c0d12;
-  --lumina-purple: #5f2673;
-  --lumina-purple-light: #c08ad8;
-  --lumina-crimson: #a51d35;
-  --lumina-crimson-light: #e8566f;
-  --lumina-cream: #f8f2e2;
+  --lumina-ink: #09090e;
+  --lumina-purple: #6d28d9;
+  --lumina-purple-light: #c084fc;
+  --lumina-crimson: #be185d;
+  --lumina-crimson-light: #fb7185;
+  --lumina-cream: #f8fafc;
 
-  --background: var(--lumina-ink);
-  --foreground: var(--lumina-cream);
-  --card: #1a1b22;
-  --card-foreground: var(--lumina-cream);
-  --popover: #1f2028;
-  --popover-foreground: var(--lumina-cream);
-  /* Cream on crimson: 6.65:1 */
-  --primary: var(--lumina-crimson);
-  --primary-foreground: var(--lumina-cream);
-  --secondary: #2a2b35;
-  --secondary-foreground: var(--lumina-cream);
-  --muted: #23242d;
-  /* 6.7:1 on cards, 6:1 on muted */
-  --muted-foreground: #a7a196;
-  /* Hover/selected surfaces get a purple tint */
-  --accent: #2b1d33;
-  --accent-foreground: var(--lumina-cream);
-  /* Brighter than crimson so delete actions don't look like main buttons */
-  --destructive: #f0535e;
-  --border: rgb(248 242 226 / 10%);
-  --input: rgb(248 242 226 / 14%);
-  /* Focus ring: 4.1:1 on ink */
-  --ring: #d23a57;
+  --sunken: #0b0b11;
+  --table-header: #171723;
+  --border-card: rgb(255 255 255 / 10%);
+  --border-hover: rgb(255 255 255 / 18%);
+  --text-tertiary: #6e6e85;
 
-  --chart-1: var(--lumina-crimson);
-  --chart-2: #8b3fa6;
-  --chart-3: var(--lumina-cream);
-  --chart-4: #e0a05c;
-  --chart-5: #4fb3a9;
+  --background: #09090e;
+  --foreground: #f8fafc;
+  --card: #12121b;
+  --card-foreground: #f8fafc;
+  --popover: #20202e;
+  --popover-foreground: #f8fafc;
+  --primary: #9333ea;
+  --primary-foreground: #f8fafc;
+  --secondary: #262636;
+  --secondary-foreground: #f8fafc;
+  --muted: #1c1c28;
+  --muted-foreground: #a1a1b5;
+  --accent: #262636;
+  --accent-foreground: #f8fafc;
+  --destructive: #fb7185;
+  --border: rgb(255 255 255 / 6%);
+  --input: rgb(255 255 255 / 10%);
+  --ring: #c026d3;
 
-  --sidebar: #1a1b22;
-  --sidebar-foreground: var(--lumina-cream);
-  --sidebar-primary: var(--lumina-crimson);
-  --sidebar-primary-foreground: var(--lumina-cream);
-  --sidebar-accent: #2b1d33;
-  --sidebar-accent-foreground: var(--lumina-cream);
-  --sidebar-border: rgb(248 242 226 / 10%);
-  --sidebar-ring: #d23a57;
+  --chart-1: #9333ea;
+  --chart-2: #c026d3;
+  --chart-3: #f8fafc;
+  --chart-4: #fbbf24;
+  --chart-5: #34d399;
+
+  --sidebar: #12121b;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #9333ea;
+  --sidebar-primary-foreground: #f8fafc;
+  --sidebar-accent: #262636;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: rgb(255 255 255 / 6%);
+  --sidebar-ring: #c026d3;
 }
 
 @layer base {
@@ -123,8 +132,8 @@
     @apply bg-background text-foreground;
   }
   ::selection {
-    background-color: var(--lumina-purple);
-    color: var(--lumina-cream);
+    background-color: #9333ea;
+    color: #f8fafc;
   }
   h1,
   h2,

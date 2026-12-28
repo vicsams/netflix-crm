@@ -35,37 +35,46 @@ export default function MonthlyFinanceCards() {
   return (
     <>
       {/* Highlighted brand card: Net profit (with costs applied) + Costs */}
-      <div className="from-lumina-purple to-lumina-crimson text-lumina-cream col-span-2 flex h-32 items-start justify-between gap-1 rounded-xl bg-linear-to-br p-4 shadow-md max-sm:col-span-1 max-sm:h-fit max-sm:flex-col max-sm:gap-3">
+      <div
+        className="text-foreground col-span-2 flex h-32 items-start justify-between gap-1 rounded-xl border border-white/10 p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16)] max-sm:col-span-1 max-sm:h-fit max-sm:flex-col max-sm:gap-3"
+        style={{
+          backgroundImage: "linear-gradient(135deg, #6D28D9 0%, #BE185D 100%)",
+        }}
+      >
         <div className="flex h-full w-1/2 flex-col justify-between gap-3 max-sm:w-full">
-          <h2 className="text-sm font-normal">Ganancia de {label}</h2>
+          <h2 className="text-sm font-normal text-white/90">
+            Ganancia de {label}
+          </h2>
           {isLoading ? (
-            <Skeleton className="bg-lumina-cream/20 h-8 w-32" />
+            <Skeleton className="h-8 w-32 bg-white/20" />
           ) : isError ? (
-            <p className="text-lumina-cream/80 text-sm">No disponible</p>
+            <p className="text-sm text-white/80">No disponible</p>
           ) : (
             <div>
-              <p className="text-xl font-bold">{bs(profitBs)}</p>
-              <p className="text-lumina-cream/80 text-xs">{profitSubtext}</p>
+              <p className="text-xl font-bold text-white">{bs(profitBs)}</p>
+              <p className="text-xs text-white/80">{profitSubtext}</p>
             </div>
           )}
         </div>
 
         <Separator
           orientation="vertical"
-          className="bg-lumina-cream/20 mx-3 max-sm:hidden"
+          className="mx-3 bg-white/20 max-sm:hidden"
         />
-        <Separator className="bg-lumina-cream/20 sm:hidden" />
+        <Separator className="bg-white/20 sm:hidden" />
 
         <div className="flex h-full w-1/2 flex-col justify-between gap-3 max-sm:w-full">
-          <h2 className="text-sm font-normal">Costos de {label}</h2>
+          <h2 className="text-sm font-normal text-white/90">
+            Costos de {label}
+          </h2>
           {isLoading ? (
-            <Skeleton className="bg-lumina-cream/20 h-8 w-28" />
+            <Skeleton className="h-8 w-28 bg-white/20" />
           ) : isError ? (
-            <p className="text-lumina-cream/80 text-sm">No disponible</p>
+            <p className="text-sm text-white/80">No disponible</p>
           ) : (
             <div>
-              <p className="text-xl font-bold">{bs(costsBs)}</p>
-              <p className="text-lumina-cream/80 text-xs">
+              <p className="text-xl font-bold text-white">{bs(costsBs)}</p>
+              <p className="text-xs text-white/80">
                 {usdt(costsUsdt)} · {costsCount}{" "}
                 {costsCount === 1 ? "costo" : "costos"}
               </p>
@@ -75,7 +84,7 @@ export default function MonthlyFinanceCards() {
       </div>
 
       {/* Gross sales (without costs applied) + Number of sales */}
-      <div className="bg-card text-card-foreground col-span-2 flex h-32 items-start justify-between gap-1 rounded-xl p-4 shadow-xl max-sm:col-span-1 max-sm:h-fit max-sm:flex-col max-sm:gap-3">
+      <div className="bg-card text-card-foreground border-border col-span-2 flex h-32 items-start justify-between gap-1 rounded-xl border p-4 shadow-md max-sm:col-span-1 max-sm:h-fit max-sm:flex-col max-sm:gap-3">
         <div className="flex h-full w-1/2 flex-col justify-between gap-3 max-sm:w-full">
           <h2 className="text-sm font-normal">Ventas totales de {label}</h2>
           {isLoading ? (

@@ -269,7 +269,7 @@ export default function ClientStatusTable() {
             <Select value={searchField} onValueChange={setSearchField}>
               <SelectTrigger
                 aria-label="Campo de búsqueda"
-                className="bg-muted w-30 shrink-0 rounded-r-none"
+                className="bg-muted border-input w-30 shrink-0 rounded-r-none"
               >
                 <SelectValue />
               </SelectTrigger>

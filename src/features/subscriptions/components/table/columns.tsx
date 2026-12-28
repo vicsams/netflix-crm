@@ -110,15 +110,15 @@ function getStatusHint(
 
 const STATUS_STYLE: Record<string, { badge: string; dot: string }> = {
   ACTIVE: {
-    badge: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    badge: "border-emerald-500/25 bg-emerald-500/12 text-emerald-400",
     dot: "bg-emerald-400",
   },
   EXPIRED: {
-    badge: "border-rose-400/30 bg-rose-400/10 text-rose-300",
+    badge: "border-rose-500/25 bg-rose-500/12 text-rose-400",
     dot: "bg-rose-400",
   },
   NEAR_EXPIRATION: {
-    badge: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+    badge: "border-amber-500/25 bg-amber-500/12 text-amber-400",
     dot: "bg-amber-400",
   },
 };

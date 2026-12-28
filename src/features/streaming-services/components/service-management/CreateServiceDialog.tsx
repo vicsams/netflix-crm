@@ -87,7 +87,12 @@ export default function CreateServiceDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Crear Servicio</Button>
+        <Button
+          variant="outline"
+          className="border-primary/60 bg-primary/18 text-foreground hover:bg-primary/28 hover:border-primary"
+        >
+          Crear Servicio
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>

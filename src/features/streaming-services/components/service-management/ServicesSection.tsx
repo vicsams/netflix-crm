@@ -46,7 +46,7 @@ export default function ServicesSection() {
 
   return (
     <section
-      className={`bg-card col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none max-sm:col-span-1 ${
+      className={`bg-card border-border col-span-2 flex max-h-91 flex-col overflow-y-scroll rounded-xl border shadow-md transition-all duration-300 ease-in-out motion-reduce:transition-none max-sm:col-span-1 ${
         serviceIsOpen
           ? "max-sm:max-h-94"
           : "max-sm:max-h-17 max-sm:overflow-y-hidden"
@@ -117,7 +117,7 @@ export default function ServicesSection() {
             {data.map((service: ServiceProps) => (
               <Item
                 key={service.id}
-                className={`bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch justify-between gap-4 rounded-lg border p-4 transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
+                className={`bg-muted hover:bg-secondary border-border-card hover:border-border-hover col-span-1 flex-col items-stretch justify-between gap-4 rounded-lg border p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] transition-all duration-300 ease-out motion-reduce:transition-none ${cardsVisible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}
               >
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start justify-between gap-2">
