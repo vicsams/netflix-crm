@@ -13,6 +13,7 @@ import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { Badge } from "@/shared/components/ui/badge";
 import { cn } from "@/shared/lib/utils";
 import { CheckCheck } from "lucide-react";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   Tooltip,
   TooltipContent,
@@ -61,15 +62,16 @@ export function ServiceBadge({ row }: { row: ClientStatus }) {
   }
 
   return (
-    <Badge
-      className="font-bold"
-      style={{
-        color: service.textColor ?? "#111827",
-        backgroundColor: service.backgroundColor ?? "#f3f4f6",
-      }}
-    >
-      {service.serviceName}
-    </Badge>
+    <div className="flex items-center gap-2">
+      <ServiceLogo
+        serviceName={service.serviceName}
+        imageUrl={service.imageUrl}
+        size="xs"
+      />
+      <span className="truncate text-sm font-medium">
+        {service.serviceName}
+      </span>
+    </div>
   );
 }
 
@@ -108,15 +110,15 @@ function getStatusHint(
 
 const STATUS_STYLE: Record<string, { badge: string; dot: string }> = {
   ACTIVE: {
-    badge: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    badge: "border-emerald-500/25 bg-emerald-500/12 text-emerald-400",
     dot: "bg-emerald-400",
   },
   EXPIRED: {
-    badge: "border-rose-400/30 bg-rose-400/10 text-rose-300",
+    badge: "border-rose-500/25 bg-rose-500/12 text-rose-400",
     dot: "bg-rose-400",
   },
   NEAR_EXPIRATION: {
-    badge: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+    badge: "border-amber-500/25 bg-amber-500/12 text-amber-400",
     dot: "bg-amber-400",
   },
 };

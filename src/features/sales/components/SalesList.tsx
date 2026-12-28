@@ -3,7 +3,7 @@
 import SaleVoidAction from "@/features/sales/components/SaleVoidAction";
 import {
   SaleServiceName,
-  type ServiceColors,
+  type ServiceLogos,
 } from "@/features/sales/components/table/columns";
 import {
   RATE_SOURCE_LABEL,
@@ -20,11 +20,11 @@ const struck = "text-muted-foreground line-through opacity-60";
 
 export default function SalesList({
   data,
-  colors,
+  logos,
   emptyMessage,
 }: {
   data: SaleRow[];
-  colors: ServiceColors;
+  logos: ServiceLogos;
   emptyMessage: string;
 }) {
   if (data.length === 0) {
@@ -48,7 +48,7 @@ export default function SalesList({
                     {sale.clientName}
                   </span>
                   <span className="shrink-0">
-                    <SaleServiceName name={sale.serviceName} colors={colors} />
+                    <SaleServiceName name={sale.serviceName} logos={logos} />
                   </span>
                 </div>
                 <span className="shrink-0 font-semibold">

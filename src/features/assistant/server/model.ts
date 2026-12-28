@@ -70,8 +70,12 @@ async function streamWithin(
 }
 
 // Each step of the answer (tool call, final text) tries the models in order
+export function assistantModelChain() {
+  return [PRIMARY_MODEL, ...FALLBACK_MODELS];
+}
+
 export function assistantModel() {
-  const chain = [PRIMARY_MODEL, ...FALLBACK_MODELS];
+  const chain = assistantModelChain();
 
   return wrapLanguageModel({
     model: google(PRIMARY_MODEL),

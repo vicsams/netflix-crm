@@ -13,8 +13,8 @@ import {
   createServiceSchema,
   CreateServiceValues,
 } from "@/features/streaming-services/schemas";
-// import type { ServiceProps } from "@/features/streaming-services/types/service";
-import { HexColorPicker } from "react-colorful";
+import { resolveServiceLogo } from "@/features/streaming-services/lib/predefined-services";
+import ServiceLogoPicker from "@/features/streaming-services/components/service-management/ServiceLogoPicker";
 
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -29,7 +29,6 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
-import { z } from "zod";
 import { UpdateServiceDialogProps } from "@/features/streaming-services/types/service";
 
 export default function UpdateServiceDialog({
@@ -44,13 +43,12 @@ export default function UpdateServiceDialog({
   const setOpen = isControlled ? setControlledOpen : setUncontrolledOpen;
   const queryClient = useQueryClient();
 
-  const currentValues = () => ({
+  const currentValues = (): CreateServiceValues => ({
     serviceName: service.serviceName,
-    price: service.price / 100, // Convert cents to dollars
+    price: service.price / 100,
     description: service.description ?? "",
     currency: service.currency,
-    textColor: service.textColor ?? "#111827",
-    backgroundColor: service.backgroundColor ?? "#f3f4f6",
+    imageUrl: resolveServiceLogo(service.serviceName, service.imageUrl),
   });
 
   const {
@@ -60,37 +58,25 @@ export default function UpdateServiceDialog({
     control,
     reset,
     formState: { errors },
-  } = useForm<z.infer<typeof createServiceSchema>>({
+  } = useForm<CreateServiceValues>({
     resolver: zodResolver(createServiceSchema),
     defaultValues: currentValues(),
   });
 
-  // Load the service's current values each time it opens: a cancelled edit
-  // doesn't come back, and a previous save is reflected
   useOnOpen(open, () => reset(currentValues()));
 
-  const textColor = useWatch({
-    control,
-    name: "textColor",
-  });
-
-  const backgroundColor = useWatch({
-    control,
-    name: "backgroundColor",
-  });
+  const serviceName = useWatch({ control, name: "serviceName" });
+  const imageUrl = useWatch({ control, name: "imageUrl" });
 
   const mutation = useMutation({
     mutationFn: async (data: CreateServiceValues) => {
-      const payload = {
+      return await updateService(service.id, {
         serviceName: data.serviceName,
         description: data.description ?? "",
         price: data.price,
         currency: data.currency ?? "USD",
-        textColor: data.textColor.toLowerCase(),
-        backgroundColor: data.backgroundColor.toLowerCase(),
-        imageUrl: data.imageUrl,
-      };
-      return await updateService(service.id, payload);
+        imageUrl: data.imageUrl ?? null,
+      });
     },
     onSuccess: () => {
       toast.success("Servicio actualizado");
@@ -115,45 +101,54 @@ export default function UpdateServiceDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Actualizar Servicio</DialogTitle>
+          <DialogTitle>Actualizar servicio</DialogTitle>
           <DialogDescription>
-            Modifique los datos del servicio.
+            Modifica el nombre, precio o logo del servicio.
           </DialogDescription>
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
-          <input type="hidden" {...register("textColor")} />
-          <input type="hidden" {...register("backgroundColor")} />
+          <ServiceLogoPicker
+            serviceName={serviceName}
+            imageUrl={imageUrl}
+            onChangeLogo={(url) =>
+              setValue("imageUrl", url, { shouldDirty: true })
+            }
+          />
 
-          <div>
-            <Label htmlFor={`${idPrefix}-name`}>Nombre del servicio</Label>
-            <Input
-              id={`${idPrefix}-name`}
-              aria-invalid={!!errors.serviceName}
-              {...register("serviceName")}
-            />
-            {errors.serviceName && (
-              <p className="text-destructive">
-                {String(errors.serviceName.message)}
-              </p>
-            )}
-          </div>
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <div>
+              <Label htmlFor={`${idPrefix}-name`}>Nombre del servicio</Label>
+              <Input
+                id={`${idPrefix}-name`}
+                aria-invalid={!!errors.serviceName}
+                {...register("serviceName")}
+              />
+              {errors.serviceName && (
+                <p className="text-destructive mt-1 text-xs">
+                  {String(errors.serviceName.message)}
+                </p>
+              )}
+            </div>
 
-          <div>
-            <Label htmlFor={`${idPrefix}-price`}>Precio (USD)</Label>
-            <Input
-              id={`${idPrefix}-price`}
-              type="number"
-              step="0.01"
-              inputMode="decimal"
-              aria-invalid={!!errors.price}
-              {...register("price", { valueAsNumber: true })}
-            />
-            {errors.price && (
-              <p className="text-destructive">{String(errors.price.message)}</p>
-            )}
+            <div>
+              <Label htmlFor={`${idPrefix}-price`}>Precio (USD)</Label>
+              <Input
+                id={`${idPrefix}-price`}
+                type="number"
+                step="0.01"
+                inputMode="decimal"
+                aria-invalid={!!errors.price}
+                {...register("price", { valueAsNumber: true })}
+              />
+              {errors.price && (
+                <p className="text-destructive mt-1 text-xs">
+                  {String(errors.price.message)}
+                </p>
+              )}
+            </div>
           </div>
 
           <div>
@@ -161,71 +156,8 @@ export default function UpdateServiceDialog({
             <Textarea
               id={`${idPrefix}-description`}
               {...register("description")}
+              rows={2}
             />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label htmlFor={`${idPrefix}-text-color`}>Color de texto</Label>
-              <HexColorPicker
-                color={textColor ?? "#111827"}
-                onChange={(color) =>
-                  setValue("textColor", color, { shouldValidate: true })
-                }
-                className="mt-2! w-full!"
-              />
-              <Input
-                id={`${idPrefix}-text-color`}
-                className="mt-2"
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="none"
-                aria-invalid={!!errors.textColor}
-                value={textColor ?? "#111827"}
-                onChange={(e) =>
-                  setValue("textColor", e.target.value, {
-                    shouldValidate: true,
-                  })
-                }
-                placeholder="#111827"
-              />
-              {errors.textColor && (
-                <p className="text-destructive mt-1 text-sm">
-                  {String(errors.textColor.message)}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <Label htmlFor={`${idPrefix}-bg-color`}>Color de fondo</Label>
-              <HexColorPicker
-                color={backgroundColor ?? "#f3f4f6"}
-                onChange={(color) =>
-                  setValue("backgroundColor", color, { shouldValidate: true })
-                }
-                className="mt-2! w-full!"
-              />
-              <Input
-                id={`${idPrefix}-bg-color`}
-                className="mt-2"
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="none"
-                aria-invalid={!!errors.backgroundColor}
-                value={backgroundColor ?? "#f3f4f6"}
-                onChange={(e) =>
-                  setValue("backgroundColor", e.target.value, {
-                    shouldValidate: true,
-                  })
-                }
-                placeholder="#f3f4f6"
-              />
-              {errors.backgroundColor && (
-                <p className="text-destructive mt-1 text-sm">
-                  {String(errors.backgroundColor.message)}
-                </p>
-              )}
-            </div>
           </div>
 
           <div className="flex justify-end gap-2">

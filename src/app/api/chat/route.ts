@@ -10,13 +10,18 @@ import {
 import * as z from "zod";
 import prisma from "@/shared/lib/db";
 import { requireUser } from "@/shared/lib/session";
-import { createAssistantTools } from "@/features/assistant/server/tools";
+import {
+  createAssistantToolApprovals,
+  createAssistantTools,
+} from "@/features/assistant/server/tools";
 import { buildInstructions } from "@/features/assistant/server/instructions";
 import {
   assistantModel,
   StartTimeoutError,
 } from "@/features/assistant/server/model";
 import {
+  applyApprovalResponses,
+  findChat,
   HISTORY_LIMIT,
   isOverHourlyLimit,
   loadMessages,
@@ -27,15 +32,13 @@ import {
 import type { AssistantUIMessage } from "@/features/assistant/types/assistant";
 
 // Prisma (pg) needs the Node runtime. A healthy answer takes a few seconds;
-// 60 s leaves room for falling back to other models on both steps (tool
-// call, then text) when Gemini is overloaded
+// 60 s leaves room for multi-step agent actions and model fallbacks
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const MAX_MESSAGE_LENGTH = 1000;
 
-// The client sends only the new message; history is loaded from the database
-const requestSchema = z.object({
+const userMessageRequestSchema = z.object({
   id: z.string().min(1).max(100),
   message: z.object({
     id: z.string().min(1).max(100),
@@ -44,12 +47,33 @@ const requestSchema = z.object({
   }),
 });
 
+const approvalContinuationRequestSchema = z.object({
+  id: z.string().min(1).max(100),
+  approvalContinuation: z.object({
+    messageId: z.string().min(1).max(100),
+    approvals: z
+      .array(
+        z.object({
+          approvalId: z.string().min(1).max(200),
+          approved: z.boolean(),
+          reason: z.string().max(300).optional(),
+        }),
+      )
+      .min(1)
+      .max(20),
+  }),
+});
+
+const requestSchema = z.union([
+  userMessageRequestSchema,
+  approvalContinuationRequestSchema,
+]);
+
 const generateMessageId = createIdGenerator({ prefix: "msg", size: 16 });
 
 const BUSY_MESSAGE =
   "El asistente está saturado. Intenta de nuevo en un minuto.";
 
-// Reached only after every model in the chain failed
 function errorMessage(error: unknown) {
   if (error instanceof StartTimeoutError) return BUSY_MESSAGE;
   if (APICallError.isInstance(error)) {
@@ -67,14 +91,11 @@ function errorMessage(error: unknown) {
   return "Ocurrió un error al responder. Intenta de nuevo.";
 }
 
-// Errors before streaming starts (e.g. the database) would otherwise reach
-// the chat as a raw 500; answer them in Spanish instead
 export async function POST(req: Request) {
   try {
     return await answer(req);
   } catch (error) {
     console.error("Assistant request failed:", error);
-    // P2021: the chat tables are missing (migration not applied)
     const tablesMissing =
       typeof error === "object" &&
       error !== null &&
@@ -107,47 +128,79 @@ async function answer(req: Request) {
     return NextResponse.json({ message: "Datos inválidos" }, { status: 400 });
   }
 
-  // Keep only the typed text: nothing else from the client is trusted
-  const text = parsed.data.message.parts
-    .flatMap((part) => (part.type === "text" && part.text ? [part.text] : []))
-    .join("\n")
-    .trim();
-  if (!text || text.length > MAX_MESSAGE_LENGTH) {
-    return NextResponse.json(
-      {
-        message: `Escribe un mensaje de hasta ${MAX_MESSAGE_LENGTH} caracteres.`,
-      },
-      { status: 400 },
+  let chatId: string;
+  let fallbackMessages: AssistantUIMessage[] = [];
+
+  if ("approvalContinuation" in parsed.data) {
+    const existingChat = await findChat(userId, parsed.data.id);
+    if (!existingChat) {
+      return NextResponse.json(
+        { message: "Conversación no encontrada" },
+        { status: 404 },
+      );
+    }
+
+    const applied = await applyApprovalResponses(
+      existingChat.id,
+      parsed.data.approvalContinuation.messageId,
+      parsed.data.approvalContinuation.approvals,
     );
+    if (!applied) {
+      return NextResponse.json(
+        { message: "No se encontró la solicitud de confirmación pendiente." },
+        { status: 409 },
+      );
+    }
+    chatId = existingChat.id;
+  } else {
+    // Keep only the typed text: nothing else from the client is trusted
+    const text = parsed.data.message.parts
+      .flatMap((part) => (part.type === "text" && part.text ? [part.text] : []))
+      .join("\n")
+      .trim();
+    if (!text || text.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        {
+          message: `Escribe un mensaje de hasta ${MAX_MESSAGE_LENGTH} caracteres.`,
+        },
+        { status: 400 },
+      );
+    }
+    const userMessage: AssistantUIMessage = {
+      id: parsed.data.message.id,
+      role: "user",
+      parts: [{ type: "text", text }],
+    };
+
+    if (await isOverHourlyLimit(userId)) {
+      return NextResponse.json(
+        {
+          message:
+            "Llegaste al límite de mensajes por hora del asistente. Intenta más tarde.",
+        },
+        { status: 429 },
+      );
+    }
+
+    const chat = await openChat(userId, parsed.data.id, text);
+    if (!chat) {
+      return NextResponse.json(
+        { message: "Conversación no encontrada" },
+        { status: 404 },
+      );
+    }
+
+    await saveUserMessage(chat.id, userMessage);
+    chatId = chat.id;
+    fallbackMessages = [userMessage];
   }
-  const userMessage: AssistantUIMessage = {
-    id: parsed.data.message.id,
-    role: "user",
-    parts: [{ type: "text", text }],
-  };
 
-  if (await isOverHourlyLimit(userId)) {
-    return NextResponse.json(
-      {
-        message:
-          "Llegaste al límite de mensajes por hora del asistente. Intenta más tarde.",
-      },
-      { status: 429 },
-    );
-  }
-
-  const chat = await openChat(userId, parsed.data.id, text);
-  if (!chat) {
-    return NextResponse.json(
-      { message: "Conversación no encontrada" },
-      { status: 404 },
-    );
-  }
-
-  await saveUserMessage(chat.id, userMessage);
-  const history = await loadMessages(chat.id, HISTORY_LIMIT);
-
+  const history = await loadMessages(chatId, HISTORY_LIMIT);
   const tools = createAssistantTools(userId);
+  const toolApproval = createAssistantToolApprovals(userId);
+  const approvalSecret =
+    process.env.TOOL_APPROVAL_SECRET?.trim() ||
+    process.env.BETTER_AUTH_SECRET?.trim();
 
   // Saved messages are validated against today's tools; if an old one no
   // longer fits (e.g. a tool changed), answer with just the new message
@@ -155,7 +208,11 @@ async function answer(req: Request) {
     messages: history,
     tools,
   });
-  const messages = validated.success ? validated.data : [userMessage];
+  const messages = validated.success
+    ? validated.data
+    : fallbackMessages.length > 0
+      ? fallbackMessages
+      : history;
 
   const result = streamText({
     model: assistantModel(),
@@ -164,7 +221,11 @@ async function answer(req: Request) {
     // so phone numbers and emails from saved rows never reach the model
     messages: await convertToModelMessages(messages, { tools }),
     tools,
-    stopWhen: stepCountIs(5),
+    toolApproval,
+    ...(approvalSecret && {
+      experimental_toolApprovalSecret: approvalSecret,
+    }),
+    stopWhen: stepCountIs(8),
     // assistantModel() already moves on to the next model; retrying the whole
     // chain would only push the answer past maxDuration
     maxRetries: 0,
@@ -177,7 +238,7 @@ async function answer(req: Request) {
     originalMessages: messages,
     generateMessageId,
     onEnd: async ({ responseMessage }) => {
-      await saveAssistantMessage(chat.id, responseMessage);
+      await saveAssistantMessage(chatId, responseMessage);
     },
     onError: errorMessage,
   });

@@ -269,7 +269,7 @@ export default function ClientStatusTable() {
             <Select value={searchField} onValueChange={setSearchField}>
               <SelectTrigger
                 aria-label="Campo de búsqueda"
-                className="bg-muted w-30 shrink-0 rounded-r-none"
+                className="bg-muted border-input w-30 shrink-0 rounded-r-none"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -317,6 +317,7 @@ export default function ClientStatusTable() {
             >
               {STATUS_FILTERS.map((filter) => {
                 const selected = statusFilter === filter.value;
+                const isToCollectChip = filter.value === "TO_COLLECT";
                 return (
                   <Button
                     key={filter.value}
@@ -325,10 +326,14 @@ export default function ClientStatusTable() {
                     variant={selected ? "default" : "outline"}
                     aria-pressed={selected}
                     onClick={() => setStatusFilter(filter.value)}
-                    className="h-7 shrink-0 rounded-full px-3 text-xs"
+                    className={`h-7 shrink-0 rounded-full px-3 text-xs ${
+                      !selected && isToCollectChip && statusCounts.TO_COLLECT > 0
+                        ? "border-amber-500/35 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20 hover:text-amber-200"
+                        : ""
+                    }`}
                   >
                     {filter.label}
-                    <span className="opacity-60">
+                    <span className="opacity-70">
                       {statusCounts[filter.value]}
                     </span>
                   </Button>

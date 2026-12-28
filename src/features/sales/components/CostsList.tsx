@@ -3,7 +3,7 @@
 import CostVoidAction from "@/features/sales/components/CostVoidAction";
 import {
   SaleServiceName,
-  type ServiceColors,
+  type ServiceLogos,
 } from "@/features/sales/components/table/columns";
 import {
   RATE_SOURCE_LABEL,
@@ -19,11 +19,11 @@ const struck = "text-muted-foreground line-through opacity-60";
 
 export default function CostsList({
   data,
-  colors,
+  logos,
   emptyMessage,
 }: {
   data: CostRow[];
-  colors: ServiceColors;
+  logos: ServiceLogos;
   emptyMessage: string;
 }) {
   if (data.length === 0) {
@@ -48,7 +48,7 @@ export default function CostsList({
                   </span>
                   {cost.serviceName && (
                     <span className="shrink-0">
-                      <SaleServiceName name={cost.serviceName} colors={colors} />
+                      <SaleServiceName name={cost.serviceName} logos={logos} />
                     </span>
                   )}
                 </div>

@@ -1,18 +1,29 @@
 import axiosInstance from "@/shared/lib/axiosInstance";
-import { ServiceProps } from "@/features/streaming-services/types/service";
 
-export async function fetchServices(): Promise<ServiceProps[]> {
+export async function fetchServices() {
   const response = await axiosInstance.get("/services");
   return response.data;
 }
 
+export async function uploadServiceLogo(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await axiosInstance.post<{ url: string }>(
+    "/services/upload-logo",
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+    },
+  );
+  return response.data.url;
+}
+
 export async function createService(data: {
   serviceName: string;
-  description: string;
+  description?: string;
   price: number;
-  currency: string;
-  textColor: string;
-  backgroundColor: string;
+  currency?: string;
+  imageUrl?: string | null;
 }) {
   const response = await axiosInstance.post("/services", data);
   return response.data;
@@ -25,9 +36,7 @@ export async function updateService(
     description?: string;
     price?: number;
     currency?: string;
-    textColor?: string;
-    backgroundColor?: string;
-    imageUrl?: string;
+    imageUrl?: string | null;
   },
 ) {
   const response = await axiosInstance.patch(`/services/${id}`, data);

@@ -255,7 +255,9 @@ export default function CreateClientStatusDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">Nueva Suscripción</Button>
+        <Button className="bg-primary text-primary-foreground hover:bg-primary/90 border border-white/15 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]">
+          Nueva Suscripción
+        </Button>
       </DialogTrigger>
 
       <DialogContent className="max-h-[90dvh] overflow-y-auto">

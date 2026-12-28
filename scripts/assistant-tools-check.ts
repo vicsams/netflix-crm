@@ -10,7 +10,10 @@
 import net from "net";
 import { convertToModelMessages, type UIMessage } from "ai";
 import prisma from "@/shared/lib/db";
-import { createAssistantTools } from "@/features/assistant/server/tools";
+import {
+  createAssistantToolApprovals,
+  createAssistantTools,
+} from "@/features/assistant/server/tools";
 import { currentMonth, monthRange } from "@/features/sales/lib/month";
 
 // Under Bun, `pg` times out connecting to Neon unless addresses are tried one
@@ -40,7 +43,23 @@ const SAMPLES: Record<string, Record<string, unknown>[]> = {
   listarServicios: [{}],
   resumenGanancias: [{}, { desde: "2026-01-01", hasta: "2026-12-31" }],
   listarCostos: [{}, { moneda: "USDT" }],
+  listarVentas: [{}, { incluirAnuladas: true }],
 };
+
+// High-risk tools that MUST require user approval
+const REQUIRED_APPROVAL_TOOLS = [
+  "eliminarCliente",
+  "eliminarServicio",
+  "crearSuscripcion",
+  "renovarSuscripcion",
+  "eliminarSuscripcion",
+  "registrarCosto",
+  "anularVenta",
+  "anularCosto",
+  "renovarCuenta",
+  "eliminarPantalla",
+  "migrarClientesDeCuenta",
+] as const;
 
 const failures: string[] = [];
 
@@ -62,6 +81,16 @@ async function main() {
   if (!user) throw new Error(`User not found: ${email}`);
 
   const tools = createAssistantTools(user.id);
+  const approvals = createAssistantToolApprovals(user.id);
+
+  // Verify every high-risk tool has an explicit approval policy configured
+  if (typeof approvals === "object" && approvals !== null) {
+    for (const toolName of REQUIRED_APPROVAL_TOOLS) {
+      if (!(toolName in approvals)) {
+        failures.push(`toolApproval missing required policy for ${toolName}`);
+      }
+    }
+  }
 
   // Every phone number and account email this user has; none may reach Gemini
   const [clients, accounts] = await Promise.all([

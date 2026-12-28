@@ -5,11 +5,11 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Separator } from "@/shared/components/ui/separator";
 import { copyToClipboard } from "@/shared/lib/clipboard";
-import { pickAccessibleAccentColor } from "@/shared/lib/color";
 import { formatDate } from "@/shared/lib/date";
 import { formatMoney } from "@/shared/lib/money";
 import { formatPin } from "@/shared/lib/pin";
 import { formatAccessCredentials } from "@/features/subscriptions/lib/credentials";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import {
   Item,
   ItemContent,
@@ -97,27 +97,19 @@ export default function ActiveAccountCard({
     copyToClipboard(textToCopy, "Datos del perfil copiados");
   };
 
-  // Matches --muted (#23242d) in globals.css: prefer the service background
-  // color when it has acceptable contrast (>= 3:1); otherwise use textColor
-  const serviceColor = activeAccount.service
-    ? pickAccessibleAccentColor(
-        "#23242d",
-        activeAccount.service.backgroundColor,
-        activeAccount.service.textColor,
-      )
-    : null;
-
   const { total: totalScreens, free: freeScreens } =
     getAccountScreenStats(activeAccount);
   const expiryAlert = getAccountExpirationAlert(activeAccount.expirationDate);
 
   return (
-    <Item
-      className="bg-muted hover:bg-secondary/90 border-border/60 col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border border-l-4 p-0 transition-colors"
-      style={serviceColor ? { borderLeftColor: serviceColor } : undefined}
-    >
-      <div className="border-border/60 flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <Item className="bg-muted hover:bg-secondary border-border-card hover:border-border-hover col-span-1 flex-col items-stretch gap-0 overflow-hidden rounded-lg border p-0 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] transition-colors">
+      <div className="border-border flex items-center justify-between gap-2 border-b py-2 pr-2 pl-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <ServiceLogo
+            serviceName={activeAccount.service?.serviceName}
+            imageUrl={activeAccount.service?.imageUrl}
+            size="sm"
+          />
           <p
             className={`truncate text-sm font-semibold ${
               activeAccount.service
@@ -132,8 +124,8 @@ export default function ActiveAccountCard({
               variant="outline"
               className={
                 freeScreens > 0
-                  ? "border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0 text-[11px] font-medium text-emerald-400"
-                  : "border-border bg-background/40 text-muted-foreground px-1.5 py-0 text-[11px] font-medium"
+                  ? "border-emerald-500/25 bg-emerald-500/12 px-1.5 py-0 text-[11px] font-medium text-emerald-400"
+                  : "border-border-card bg-sunken text-muted-foreground px-1.5 py-0 text-[11px] font-medium"
               }
             >
               {freeScreens}/{totalScreens}{" "}
@@ -145,8 +137,8 @@ export default function ActiveAccountCard({
               variant="outline"
               className={
                 expiryAlert.kind === "expired"
-                  ? "border-destructive/50 bg-destructive/15 text-destructive gap-1 px-1.5 py-0 text-[11px] font-medium"
-                  : "gap-1 border-amber-500/50 bg-amber-500/15 px-1.5 py-0 text-[11px] font-medium text-amber-400"
+                  ? "gap-1 border-rose-500/25 bg-rose-500/12 px-1.5 py-0 text-[11px] font-medium text-rose-400"
+                  : "gap-1 border-amber-500/25 bg-amber-500/12 px-1.5 py-0 text-[11px] font-medium text-amber-400"
               }
             >
               <AlertTriangle aria-hidden="true" className="size-3" />
@@ -203,7 +195,7 @@ export default function ActiveAccountCard({
               size="sm"
               aria-expanded={showScreens}
               aria-controls={screensId}
-              className="text-muted-foreground hover:text-lumina-crimson-light flex h-8 cursor-pointer items-center gap-1 px-0!"
+              className="text-muted-foreground hover:text-lumina-purple-light flex h-8 cursor-pointer items-center gap-1 px-0!"
               onClick={() => setShowScreens(!showScreens)}
             >
               <span>

@@ -138,12 +138,9 @@ export default function ServiceActions({ service }: ServiceActionsProps) {
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-transparent">
+          <Button variant="ghost" className="h-8 w-8 p-0">
             <span className="sr-only">Abrir menú</span>
-            <MoreHorizontal
-              className="h-4 w-4"
-              style={{ color: service.textColor }}
-            />
+            <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

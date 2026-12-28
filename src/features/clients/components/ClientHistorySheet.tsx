@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { fetchClientHistory } from "@/features/clients/services/clients";
 import type { Client } from "@/features/clients/types/client";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import { getDerivedStatus } from "@/features/subscriptions/lib/status";
 import { STATUS_LABEL } from "@/features/subscriptions/components/table/columns";
 import { bs, usdt } from "@/features/sales/lib/sales";
@@ -145,9 +146,16 @@ function HistoryBody({ client }: { client: Client }) {
                   className="bg-muted/70 border-border/60 rounded-lg border p-3 text-sm"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">
-                      {sub.service.serviceName}
-                    </span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <ServiceLogo
+                        serviceName={sub.service.serviceName}
+                        imageUrl={sub.service.imageUrl}
+                        size="xs"
+                      />
+                      <span className="truncate font-semibold">
+                        {sub.service.serviceName}
+                      </span>
+                    </div>
                     <Badge
                       variant="outline"
                       className={`text-[11px] ${statusBadgeClass(derived)}`}

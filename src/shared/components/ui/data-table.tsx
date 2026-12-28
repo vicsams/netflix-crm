@@ -62,7 +62,7 @@ export function DataTable<TData, TValue>({
         {ariaLabel && (
           <TableCaption className="sr-only">{ariaLabel}</TableCaption>
         )}
-        <TableHeader className="bg-secondary">
+        <TableHeader className="bg-table-header">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
@@ -70,7 +70,7 @@ export function DataTable<TData, TValue>({
                   <TableHead
                     key={header.id}
                     className={cn(
-                      "bg-secondary text-secondary-foreground sticky top-0 z-10 font-semibold",
+                      "bg-table-header text-muted-foreground sticky top-0 z-10 border-b border-border font-semibold",
                       header.column.columnDef.meta?.className,
                     )}
                   >

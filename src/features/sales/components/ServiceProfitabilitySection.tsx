@@ -2,9 +2,9 @@
 
 import { useMemo } from "react";
 import type { CostRow, SaleRow } from "@/features/sales/types/sale";
-import type { ServiceColors } from "@/features/sales/components/table/columns";
+import type { ServiceLogos } from "@/features/sales/components/table/columns";
+import ServiceLogo from "@/features/streaming-services/components/ServiceLogo";
 import { bs, usdt } from "@/features/sales/lib/sales";
-import { pickAccessibleAccentColor } from "@/shared/lib/color";
 import { cn } from "@/shared/lib/utils";
 
 type ServiceProfitRow = {
@@ -24,7 +24,7 @@ type ServiceProfitRow = {
 type ServiceProfitabilitySectionProps = {
   saleRows: SaleRow[];
   costRows: CostRow[];
-  colors: ServiceColors;
+  logos: ServiceLogos;
   activeService: string;
   allServicesKey: string;
   onSelectService: (serviceName: string) => void;
@@ -35,7 +35,7 @@ const UNASSIGNED_LABEL = "Sin servicio asignado";
 export default function ServiceProfitabilitySection({
   saleRows,
   costRows,
-  colors,
+  logos,
   activeService,
   allServicesKey,
   onSelectService,
@@ -120,15 +120,7 @@ export default function ServiceProfitabilitySection({
 
       <div className="grid grid-cols-3 gap-2.5 max-lg:grid-cols-2 max-sm:grid-cols-1">
         {breakdown.map((item) => {
-          const palette = colors.get(item.serviceName.toLowerCase());
-          const accent =
-            (palette
-              ? pickAccessibleAccentColor(
-                  "#23242d",
-                  palette.backgroundColor,
-                  palette.textColor,
-                )
-              : null) ?? "#9ca3af";
+          const logoUrl = logos.get(item.serviceName.toLowerCase()) ?? null;
           const isSelected =
             !item.isUnassigned && activeService === item.serviceName;
           const barWidth = Math.min(
@@ -149,15 +141,21 @@ export default function ServiceProfitabilitySection({
               }}
               aria-pressed={isSelected}
               className={cn(
-                "bg-muted/80 hover:bg-muted border-border/60 focus-visible:outline-ring flex flex-col gap-2 rounded-lg border border-l-4 p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:hover:bg-muted/80",
+                "bg-muted/80 hover:bg-muted border-border/60 focus-visible:outline-ring flex flex-col gap-2 rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:hover:bg-muted/80",
                 isSelected && "ring-primary/70 bg-muted ring-1",
               )}
-              style={{ borderLeftColor: accent }}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-semibold">
-                  {item.serviceName}
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <ServiceLogo
+                    serviceName={item.serviceName}
+                    imageUrl={logoUrl}
+                    size="xs"
+                  />
+                  <span className="truncate text-sm font-semibold">
+                    {item.serviceName}
+                  </span>
+                </div>
                 <span
                   className={cn(
                     "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
@@ -207,10 +205,9 @@ export default function ServiceProfitabilitySection({
               <div className="space-y-1">
                 <div className="bg-background/60 h-1.5 w-full overflow-hidden rounded-full">
                   <div
-                    className="h-full rounded-full transition-all"
+                    className="bg-primary h-full rounded-full transition-all"
                     style={{
                       width: `${barWidth}%`,
-                      backgroundColor: accent,
                     }}
                   />
                 </div>

@@ -147,8 +147,6 @@ export const ServiceScalarFieldEnum = {
   description: 'description',
   price: 'price',
   currency: 'currency',
-  textColor: 'textColor',
-  backgroundColor: 'backgroundColor',
   imageUrl: 'imageUrl',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',

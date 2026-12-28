@@ -1,28 +1,39 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import {
+  DefaultChatTransport,
+  isToolUIPart,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+} from "ai";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
 import MessageParts from "@/features/assistant/components/MessageParts";
+import VoiceRecordButton, {
+  MAX_RECORDING_SECONDS,
+  type VoiceRecordingState,
+} from "@/features/assistant/components/VoiceRecordButton";
+import { TOOL_CHANGED_RECORDS } from "@/features/assistant/lib/tool-meta";
+import {
+  refreshAfterChange,
+  type ChangedRecord,
+} from "@/shared/lib/refresh";
 import type { AssistantUIMessage } from "@/features/assistant/types/assistant";
 
 const STARTER_PROMPTS = [
-  "Clientes con suscripción de Netflix",
   "¿Qué suscripciones vencen esta semana?",
   "Cuentas con pantallas libres",
   "¿Cuánto vendí y gané este mes?",
-  "Costos registrados este mes",
+  "Crea un cliente nuevo",
+  "Renueva una suscripción por 1 mes",
 ];
 
 const MAX_MESSAGE_LENGTH = 1000;
 
-// The API answers errors as JSON ({ message }) before streaming starts, and
-// as a plain message once streaming; show either in Spanish
 function readError(error: Error) {
   try {
     const parsed = JSON.parse(error.message) as { message?: unknown };
@@ -40,33 +51,114 @@ export default function ChatConversation({
 }: {
   chatId: string;
   initialMessages: AssistantUIMessage[];
-  // Called when a new chat sends its first message (it is saved from then on)
   onFirstMessage?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
+  const [voiceState, setVoiceState] = useState<VoiceRecordingState>({
+    recording: false,
+    transcribing: false,
+    elapsedSeconds: 0,
+  });
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Only the new message travels; the server loads the rest of the history
+  const handleTranscribed = useCallback((transcript: string) => {
+    setInput((prev) => {
+      const next = prev.trim() ? `${prev.trim()} ${transcript}` : transcript;
+      return next.slice(0, MAX_MESSAGE_LENGTH);
+    });
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, []);
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${mins}:${String(rem).padStart(2, "0")}`;
+  };
+
+  // Sends either the latest user text message or only the user's approval
+  // decisions for a server-persisted assistant message
   const [transport] = useState(
     () =>
       new DefaultChatTransport<AssistantUIMessage>({
         api: "/api/chat",
-        prepareSendMessagesRequest: ({ id, messages }) => ({
-          body: { id, message: messages.at(-1) },
-        }),
+        prepareSendMessagesRequest: ({ id, messages }) => {
+          const last = messages.at(-1);
+          if (last?.role === "assistant") {
+            const approvals = last.parts.flatMap((part) => {
+              if (
+                isToolUIPart(part) &&
+                part.state === "approval-responded" &&
+                part.approval &&
+                typeof part.approval.approved === "boolean"
+              ) {
+                return [
+                  {
+                    approvalId: part.approval.id,
+                    approved: part.approval.approved,
+                    ...(part.approval.reason
+                      ? { reason: part.approval.reason }
+                      : {}),
+                  },
+                ];
+              }
+              return [];
+            });
+
+            if (approvals.length > 0) {
+              return {
+                body: {
+                  id,
+                  approvalContinuation: {
+                    messageId: last.id,
+                    approvals,
+                  },
+                },
+              };
+            }
+          }
+
+          return { body: { id, message: last } };
+        },
       }),
   );
 
-  const { messages, sendMessage, status, stop, error, regenerate } =
-    useChat<AssistantUIMessage>({
-      id: chatId,
-      messages: initialMessages,
-      transport,
-      // The chat now exists (or moved to the top) in the history
-      onFinish: () =>
-        queryClient.invalidateQueries({ queryKey: ["assistantChats"] }),
-    });
+  const {
+    messages,
+    sendMessage,
+    addToolApprovalResponse,
+    status,
+    stop,
+    error,
+    regenerate,
+  } = useChat<AssistantUIMessage>({
+    id: chatId,
+    messages: initialMessages,
+    transport,
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+    onFinish: ({ message }) => {
+      queryClient.invalidateQueries({ queryKey: ["assistantChats"] });
+
+      // Refresh any dashboard tables/cards affected by completed write tools
+      const changed = new Set<ChangedRecord>();
+      for (const part of message.parts) {
+        if (!isToolUIPart(part) || part.state !== "output-available") continue;
+        const toolName = part.type.replace(/^tool-/, "");
+        const output = part.output as { ok?: boolean } | null | undefined;
+        if (output && output.ok === false) continue;
+        const records = TOOL_CHANGED_RECORDS[toolName];
+        if (records) {
+          for (const record of records) changed.add(record);
+        }
+      }
+      if (changed.size > 0) {
+        void refreshAfterChange(queryClient, ...changed);
+      }
+    },
+  });
 
   const busy = status === "submitted" || status === "streaming";
 
@@ -88,8 +180,10 @@ export default function ChatConversation({
         {messages.length === 0 && (
           <div className="flex flex-1 flex-col justify-end gap-3">
             <p className="text-muted-foreground text-sm">
-              Pregúntame sobre tus clientes, suscripciones, cuentas o ganancias.
-              Solo puedo consultar datos, no modificarlos.
+              Pregúntame sobre tus datos o pídeme ejecutar acciones en el panel
+              (crear/editar clientes, servicios, suscripciones, renovaciones y
+              finanzas). Siempre te pediré confirmación antes de acciones
+              financieras o destructivas.
             </p>
             <div className="flex flex-wrap gap-2">
               {STARTER_PROMPTS.map((prompt) => (
@@ -109,7 +203,12 @@ export default function ChatConversation({
         )}
 
         {messages.map((message) => (
-          <MessageParts key={message.id} message={message} />
+          <MessageParts
+            key={message.id}
+            message={message}
+            busy={busy}
+            onApprovalResponse={addToolApprovalResponse}
+          />
         ))}
 
         {status === "submitted" && (
@@ -140,53 +239,88 @@ export default function ChatConversation({
       </div>
 
       <form
-        className="flex items-end gap-2 border-t p-3"
+        className="flex flex-col gap-2 border-t p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
-        <Textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter sends, Shift+Enter adds a line
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.preventDefault();
-              send(input);
-            }
-          }}
-          placeholder="Pregunta sobre tus datos…"
-          aria-label="Mensaje para el asistente"
-          enterKeyHint="send"
-          maxLength={MAX_MESSAGE_LENGTH}
-          rows={1}
-          className="max-h-32 min-h-10 resize-none"
-        />
-        {busy ? (
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            onClick={() => stop()}
-            aria-label="Detener respuesta"
+        {(voiceState.recording || voiceState.transcribing) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="border-primary/40 bg-primary/12 text-foreground flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs"
           >
-            <Square className="size-4" />
-          </Button>
-        ) : (
-          <Button
-            type="submit"
-            size="icon"
-            disabled={!input.trim()}
-            aria-label="Enviar mensaje"
-          >
-            <ArrowUp className="size-4" />
-          </Button>
+            {voiceState.transcribing ? (
+              <span className="flex items-center gap-2">
+                <Spinner />
+                Transcribiendo nota de voz…
+              </span>
+            ) : (
+              <>
+                <span className="flex items-center gap-2 font-medium tabular-nums">
+                  <span className="size-2 animate-pulse rounded-full bg-rose-500" />
+                  Grabando · {formatTimer(voiceState.elapsedSeconds)} /{" "}
+                  {formatTimer(MAX_RECORDING_SECONDS)}
+                </span>
+                <span className="text-muted-foreground text-[11px]">
+                  Pulsa detener para transcribir
+                </span>
+              </>
+            )}
+          </div>
         )}
+
+        <div className="flex items-end gap-2">
+          <Textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            placeholder="Pregunta o indica una acción…"
+            aria-label="Mensaje para el asistente"
+            enterKeyHint="send"
+            maxLength={MAX_MESSAGE_LENGTH}
+            rows={1}
+            className="max-h-32 min-h-10 resize-none"
+          />
+          {!busy && (
+            <VoiceRecordButton
+              disabled={busy}
+              onTranscribed={handleTranscribed}
+              onStateChange={setVoiceState}
+            />
+          )}
+          {busy ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              onClick={() => stop()}
+              aria-label="Detener respuesta"
+            >
+              <Square className="size-4" />
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!input.trim() || voiceState.recording || voiceState.transcribing}
+              aria-label="Enviar mensaje"
+            >
+              <ArrowUp className="size-4" />
+            </Button>
+          )}
+        </div>
       </form>
     </div>
   );

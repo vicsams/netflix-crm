@@ -4,22 +4,14 @@ import * as z from "zod";
 // This module is loaded by both the forms and the API routes
 z.config(z.locales.es());
 
-const hexColorRegex = /^#[0-9a-fA-F]{6}$/;
-
 export const createServiceSchema = z.object({
   serviceName: z.string().min(1, "El nombre del servicio es obligatorio"),
   price: z
     .number({ error: "Ingresa un precio válido" })
     .nonnegative("El precio no puede ser negativo"),
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().optional().nullable(),
   description: z.string().optional(),
   currency: z.string().optional(),
-  textColor: z
-    .string()
-    .regex(hexColorRegex, "Color HEX inválido (ej: #1a2b3c)"),
-  backgroundColor: z
-    .string()
-    .regex(hexColorRegex, "Color HEX inválido (ej: #1a2b3c)"),
 });
 
 export type CreateServiceValues = z.infer<typeof createServiceSchema>;

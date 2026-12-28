@@ -17,8 +17,7 @@ export type ActiveAccountProps = {
   service?: {
     id: string;
     serviceName: string;
-    textColor?: string | null;
-    backgroundColor?: string | null;
+    imageUrl?: string | null;
   } | null;
   expirationDate: Date;
   costAmount?: number | null;

@@ -2,6 +2,7 @@ import prisma from "@/shared/lib/db";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/shared/lib/session";
 import { createServiceSchema } from "@/features/streaming-services/schemas";
+import { resolveServiceLogo } from "@/features/streaming-services/lib/predefined-services";
 
 export async function POST(req: Request) {
   try {
@@ -15,26 +16,17 @@ export async function POST(req: Request) {
     const { userId, response } = await requireUser(req);
     if (response) return response;
 
-    const {
-      serviceName,
-      price,
-      imageUrl,
-      description,
-      currency,
-      textColor,
-      backgroundColor,
-    } = parsed.data;
+    const { serviceName, price, imageUrl, description, currency } = parsed.data;
     const priceCents = Math.round(price * 100);
+    const resolvedLogo = resolveServiceLogo(serviceName, imageUrl);
 
     const service = await prisma.service.create({
       data: {
-        serviceName,
+        serviceName: serviceName.trim(),
         price: priceCents,
-        imageUrl: imageUrl ?? null,
+        imageUrl: resolvedLogo,
         description: description ?? null,
         currency: currency ?? "USD",
-        textColor: textColor.toLowerCase(),
-        backgroundColor: backgroundColor.toLowerCase(),
         createdById: userId,
       },
     });
@@ -55,7 +47,6 @@ export async function GET(req: Request) {
 
     const services = await prisma.service.findMany({
       where: { createdById: userId },
-      // orderBy: { createdAt: "desc" },
       include: { createdBy: { select: { id: true, name: true } } },
     });
 

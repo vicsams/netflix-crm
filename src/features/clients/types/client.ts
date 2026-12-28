@@ -16,8 +16,7 @@ export type ClientHistorySubscription = {
   service: {
     id: string;
     serviceName: string;
-    textColor: string | null;
-    backgroundColor: string | null;
+    imageUrl: string | null;
   };
   activeAccount: {
     id: string;
