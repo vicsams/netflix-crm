@@ -11,10 +11,10 @@ const SIZE_CLASSES: Record<
   ServiceLogoSize,
   { box: string; img: string; px: number; text: string }
 > = {
-  xs: { box: "h-6 w-6 rounded-md p-0.5", img: "h-4 w-4", px: 20, text: "text-[10px]" },
-  sm: { box: "h-7 w-7 rounded-md p-1", img: "h-5 w-5", px: 24, text: "text-[11px]" },
-  md: { box: "h-9 w-9 rounded-lg p-1.5", img: "h-6 w-6", px: 32, text: "text-xs" },
-  lg: { box: "h-11 w-11 rounded-lg p-1.5", img: "h-8 w-8", px: 40, text: "text-sm" },
+  xs: { box: "h-6 w-6 rounded-full p-1", img: "h-4 w-4", px: 20, text: "text-[10px]" },
+  sm: { box: "h-7 w-7 rounded-full p-1", img: "h-5 w-5", px: 24, text: "text-[11px]" },
+  md: { box: "h-10 w-10 rounded-full p-1.5", img: "h-6 w-6", px: 32, text: "text-xs" },
+  lg: { box: "h-12 w-12 rounded-full p-2", img: "h-8 w-8", px: 40, text: "text-sm" },
 };
 
 export default function ServiceLogo({

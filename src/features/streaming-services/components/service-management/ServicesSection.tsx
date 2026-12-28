@@ -87,7 +87,7 @@ export default function ServicesSection() {
                 className="bg-muted col-span-1 flex flex-col justify-between gap-4 rounded-lg p-4"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <Skeleton className="h-9 w-9 rounded-lg" />
+                  <Skeleton className="h-10 w-10 rounded-full" />
                   <Skeleton className="h-7 w-7 rounded-md" />
                 </div>
                 <Skeleton className="h-5 w-2/3" />
