@@ -34,48 +34,45 @@ export default function MonthlyFinanceCards() {
 
   return (
     <>
-      {/* Split KPI card: highlighted gradient on Net Profit (left) + dark Cost surface (right) */}
-      <div className="bg-card text-card-foreground border-border col-span-2 flex h-32 items-stretch overflow-hidden rounded-xl border shadow-md max-sm:col-span-1 max-sm:h-fit max-sm:flex-col">
-        <div
-          className="flex w-1/2 flex-col justify-between gap-3 p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16)] max-sm:w-full"
-          style={{
-            backgroundImage:
-              "linear-gradient(135deg, #6D28D9 0%, #BE185D 100%)",
-          }}
-        >
-          <h2 className="text-sm font-normal text-white/90">
-            Ganancia de {label}
-          </h2>
-          {isLoading ? (
-            <Skeleton className="h-8 w-32 bg-white/20" />
-          ) : isError ? (
-            <p className="text-sm text-white/80">No disponible</p>
-          ) : (
-            <div>
-              <p className="text-xl font-bold text-white">{bs(profitBs)}</p>
-              <p className="text-xs text-white/80">{profitSubtext}</p>
-            </div>
-          )}
-        </div>
+      {/* Highlighted hero card: Net profit (separated from Costs with gap-4) */}
+      <div
+        className="col-span-1 flex h-32 flex-col justify-between gap-3 rounded-xl border border-white/12 p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.18)] max-sm:h-fit"
+        style={{
+          backgroundImage:
+            "linear-gradient(135deg, #6D28D9 0%, #9D174D 58%, #BE185D 100%)",
+        }}
+      >
+        <h2 className="text-sm font-normal text-white/90">
+          Ganancia de {label}
+        </h2>
+        {isLoading ? (
+          <Skeleton className="h-8 w-32 bg-white/20" />
+        ) : isError ? (
+          <p className="text-sm text-white/80">No disponible</p>
+        ) : (
+          <div>
+            <p className="text-xl font-bold text-white">{bs(profitBs)}</p>
+            <p className="text-xs text-white/80">{profitSubtext}</p>
+          </div>
+        )}
+      </div>
 
-        <Separator className="bg-border sm:hidden" />
-
-        <div className="border-border flex w-1/2 flex-col justify-between gap-3 p-4 sm:border-l max-sm:w-full">
-          <h2 className="text-sm font-normal">Costos de {label}</h2>
-          {isLoading ? (
-            <Skeleton className="h-8 w-28" />
-          ) : isError ? (
-            <p className="text-muted-foreground text-sm">No disponible</p>
-          ) : (
-            <div>
-              <p className="text-xl font-bold">{bs(costsBs)}</p>
-              <p className="text-muted-foreground text-xs">
-                {usdt(costsUsdt)} · {costsCount}{" "}
-                {costsCount === 1 ? "costo" : "costos"}
-              </p>
-            </div>
-          )}
-        </div>
+      {/* Separate dark card: Costs */}
+      <div className="bg-card text-card-foreground border-border col-span-1 flex h-32 flex-col justify-between gap-3 rounded-xl border p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] max-sm:h-fit">
+        <h2 className="text-sm font-normal">Costos de {label}</h2>
+        {isLoading ? (
+          <Skeleton className="h-8 w-28" />
+        ) : isError ? (
+          <p className="text-muted-foreground text-sm">No disponible</p>
+        ) : (
+          <div>
+            <p className="text-xl font-bold">{bs(costsBs)}</p>
+            <p className="text-muted-foreground text-xs">
+              {usdt(costsUsdt)} · {costsCount}{" "}
+              {costsCount === 1 ? "costo" : "costos"}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Gross sales (without costs applied) + Number of sales */}
