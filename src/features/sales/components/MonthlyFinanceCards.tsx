@@ -34,14 +34,15 @@ export default function MonthlyFinanceCards() {
 
   return (
     <>
-      {/* Highlighted brand card: Net profit (with costs applied) + Costs */}
-      <div
-        className="text-foreground col-span-2 flex h-32 items-start justify-between gap-1 rounded-xl border border-white/10 p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16)] max-sm:col-span-1 max-sm:h-fit max-sm:flex-col max-sm:gap-3"
-        style={{
-          backgroundImage: "linear-gradient(135deg, #6D28D9 0%, #BE185D 100%)",
-        }}
-      >
-        <div className="flex h-full w-1/2 flex-col justify-between gap-3 max-sm:w-full">
+      {/* Split KPI card: highlighted gradient on Net Profit (left) + dark Cost surface (right) */}
+      <div className="bg-card text-card-foreground border-border col-span-2 flex h-32 items-stretch overflow-hidden rounded-xl border shadow-md max-sm:col-span-1 max-sm:h-fit max-sm:flex-col">
+        <div
+          className="flex w-1/2 flex-col justify-between gap-3 p-4 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.16)] max-sm:w-full"
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, #6D28D9 0%, #BE185D 100%)",
+          }}
+        >
           <h2 className="text-sm font-normal text-white/90">
             Ganancia de {label}
           </h2>
@@ -57,24 +58,18 @@ export default function MonthlyFinanceCards() {
           )}
         </div>
 
-        <Separator
-          orientation="vertical"
-          className="mx-3 bg-white/20 max-sm:hidden"
-        />
-        <Separator className="bg-white/20 sm:hidden" />
+        <Separator className="bg-border sm:hidden" />
 
-        <div className="flex h-full w-1/2 flex-col justify-between gap-3 max-sm:w-full">
-          <h2 className="text-sm font-normal text-white/90">
-            Costos de {label}
-          </h2>
+        <div className="border-border flex w-1/2 flex-col justify-between gap-3 p-4 sm:border-l max-sm:w-full">
+          <h2 className="text-sm font-normal">Costos de {label}</h2>
           {isLoading ? (
-            <Skeleton className="h-8 w-28 bg-white/20" />
+            <Skeleton className="h-8 w-28" />
           ) : isError ? (
-            <p className="text-sm text-white/80">No disponible</p>
+            <p className="text-muted-foreground text-sm">No disponible</p>
           ) : (
             <div>
-              <p className="text-xl font-bold text-white">{bs(costsBs)}</p>
-              <p className="text-xs text-white/80">
+              <p className="text-xl font-bold">{bs(costsBs)}</p>
+              <p className="text-muted-foreground text-xs">
                 {usdt(costsUsdt)} · {costsCount}{" "}
                 {costsCount === 1 ? "costo" : "costos"}
               </p>
