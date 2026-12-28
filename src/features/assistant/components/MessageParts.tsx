@@ -20,6 +20,16 @@ export type ApprovalResponseHandler = (response: {
   reason?: string;
 }) => void;
 
+const READ_ONLY_TOOLS = new Set<string>([
+  "buscarSuscripciones",
+  "listarClientes",
+  "listarCuentas",
+  "listarServicios",
+  "resumenGanancias",
+  "listarCostos",
+  "listarVentas",
+]);
+
 export default function MessageParts({
   message,
   busy = false,
@@ -37,6 +47,15 @@ export default function MessageParts({
     );
   }
 
+  // When the assistant performed (or requested approval for) an action in this
+  // message, hide intermediate read-only lookup tables so only confirmation
+  // cards and action receipts (e.g. "Suscripción creada") are shown
+  const hasActionTool = message.parts.some((part) => {
+    if (!isToolUIPart(part)) return false;
+    const toolName = part.type.replace(/^tool-/, "");
+    return !READ_ONLY_TOOLS.has(toolName);
+  });
+
   return (
     <div className="flex w-full flex-col gap-2">
       {message.parts.map((part, index) => {
@@ -51,6 +70,9 @@ export default function MessageParts({
         if (!isToolUIPart(part)) return null;
 
         const name = part.type.replace(/^tool-/, "") as AssistantToolName;
+        if (hasActionTool && READ_ONLY_TOOLS.has(name)) {
+          return null;
+        }
         switch (part.state) {
           case "approval-requested": {
             const approval = part.approval;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic } from "lucide-react";
+import { Mic, Square, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
@@ -10,14 +10,11 @@ import { getErrorMessage } from "@/shared/lib/errors";
 import { cn } from "@/shared/lib/utils";
 
 export const MAX_RECORDING_SECONDS = 60;
-const MIN_RECORDING_MS = 350;
-const CANCEL_SLIDE_PX = 64;
 
 export type VoiceRecordingState = {
   recording: boolean;
   transcribing: boolean;
   elapsedSeconds: number;
-  cancelling: boolean;
 };
 
 function pickAudioMimeType(): { mimeType?: string; ext: string } {
@@ -48,21 +45,18 @@ export default function VoiceRecordButton({
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [cancelling, setCancelling] = useState(false);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
-  const startXRef = useRef<number>(0);
-  const pointerActiveRef = useRef(false);
   const cancelledRef = useRef(false);
   const extRef = useRef("webm");
 
   useEffect(() => {
-    onStateChange?.({ recording, transcribing, elapsedSeconds, cancelling });
-  }, [recording, transcribing, elapsedSeconds, cancelling, onStateChange]);
+    onStateChange?.({ recording, transcribing, elapsedSeconds });
+  }, [recording, transcribing, elapsedSeconds, onStateChange]);
 
   const releaseResources = useCallback(() => {
     if (timerRef.current !== null) {
@@ -81,7 +75,6 @@ export default function VoiceRecordButton({
   useEffect(() => {
     return () => {
       cancelledRef.current = true;
-      pointerActiveRef.current = false;
       if (recorderRef.current && recorderRef.current.state !== "inactive") {
         try {
           recorderRef.current.stop();
@@ -93,25 +86,26 @@ export default function VoiceRecordButton({
     };
   }, [releaseResources]);
 
-  const stopRecording = useCallback((cancel: boolean) => {
-    pointerActiveRef.current = false;
-    cancelledRef.current = cancel;
+  const stopRecording = useCallback(
+    (cancel: boolean) => {
+      cancelledRef.current = cancel;
 
-    const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      try {
-        recorder.stop();
-      } catch {
+      const recorder = recorderRef.current;
+      if (recorder && recorder.state !== "inactive") {
+        try {
+          recorder.stop();
+        } catch {
+          releaseResources();
+        }
+      } else {
         releaseResources();
       }
-    } else {
-      releaseResources();
-    }
 
-    setRecording(false);
-    setCancelling(false);
-    setElapsedSeconds(0);
-  }, [releaseResources]);
+      setRecording(false);
+      setElapsedSeconds(0);
+    },
+    [releaseResources],
+  );
 
   const startRecording = useCallback(async () => {
     if (disabled || transcribing || recording) return;
@@ -132,7 +126,6 @@ export default function VoiceRecordButton({
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
-      pointerActiveRef.current = false;
       const name = error instanceof DOMException ? error.name : "";
       if (name === "NotAllowedError" || name === "PermissionDeniedError") {
         toast.error(
@@ -143,12 +136,6 @@ export default function VoiceRecordButton({
       } else {
         toast.error("No se pudo acceder al micrófono.");
       }
-      return;
-    }
-
-    // User released before getUserMedia resolved (e.g. permission prompt or quick tap)
-    if (!pointerActiveRef.current) {
-      for (const track of stream.getTracks()) track.stop();
       return;
     }
 
@@ -175,18 +162,12 @@ export default function VoiceRecordButton({
     };
 
     recorder.onstop = async () => {
-      const elapsedMs = Date.now() - startTimeRef.current;
       const wasCancelled = cancelledRef.current;
       const recordedChunks = chunksRef.current;
       const finalType = recorder.mimeType || mimeType || "audio/webm";
       releaseResources();
 
       if (wasCancelled) return;
-
-      if (elapsedMs < MIN_RECORDING_MS) {
-        toast.info("Mantén presionado el micrófono mientras hablas.");
-        return;
-      }
 
       const blob = new Blob(recordedChunks, { type: finalType });
       if (blob.size === 0) return;
@@ -213,7 +194,6 @@ export default function VoiceRecordButton({
 
     recorder.start(250);
     setRecording(true);
-    setCancelling(false);
     setElapsedSeconds(0);
 
     timerRef.current = window.setInterval(() => {
@@ -223,63 +203,57 @@ export default function VoiceRecordButton({
         stopRecording(false);
       }
     }, 250);
-  }, [disabled, transcribing, recording, onTranscribed, releaseResources, stopRecording]);
+  }, [
+    disabled,
+    transcribing,
+    recording,
+    onTranscribed,
+    releaseResources,
+    stopRecording,
+  ]);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (disabled || transcribing || e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pointerActiveRef.current = true;
-    startXRef.current = e.clientX;
-    void startRecording();
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!pointerActiveRef.current || !recording) return;
-    const dx = e.clientX - startXRef.current;
-    const shouldCancel = dx <= -CANCEL_SLIDE_PX;
-    if (shouldCancel !== cancelling) {
-      setCancelling(shouldCancel);
-    }
-  };
-
-  const handlePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!pointerActiveRef.current) return;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-    stopRecording(cancelling);
-  };
-
-  const handlePointerCancel = () => {
-    if (!pointerActiveRef.current) return;
-    stopRecording(true);
-  };
+  if (recording) {
+    return (
+      <div className="flex shrink-0 items-center gap-1.5">
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          onClick={() => stopRecording(true)}
+          aria-label="Cancelar grabación"
+          title="Descartar grabación"
+          className="border-rose-500/40 bg-rose-500/12 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300"
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          onClick={() => stopRecording(false)}
+          aria-label="Detener y transcribir grabación"
+          title="Detener y transcribir"
+          className="bg-rose-600 text-white ring-4 ring-rose-500/25 hover:bg-rose-500"
+        >
+          <Square aria-hidden="true" className="size-3.5 fill-current" />
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <Button
       type="button"
       size="icon"
-      variant={recording ? "default" : "outline"}
+      variant="outline"
       disabled={disabled || transcribing}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => void startRecording()}
       aria-label={
         transcribing
           ? "Transcribiendo nota de voz"
-          : recording
-            ? "Grabando nota de voz, suelta para transcribir"
-            : "Mantén presionado para grabar nota de voz"
+          : "Grabar nota de voz"
       }
-      title="Mantén presionado para grabar nota de voz"
-      className={cn(
-        "shrink-0 touch-none select-none transition-transform",
-        recording && !cancelling && "scale-105 bg-primary text-white ring-4 ring-primary/30",
-        recording && cancelling && "scale-105 bg-rose-600 text-white ring-4 ring-rose-500/30 hover:bg-rose-600",
-      )}
+      title="Grabar nota de voz"
+      className={cn("shrink-0")}
     >
       {transcribing ? (
         <Spinner />

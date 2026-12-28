@@ -8,7 +8,7 @@ import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, ChevronLeft, Square } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -59,7 +59,6 @@ export default function ChatConversation({
     recording: false,
     transcribing: false,
     elapsedSeconds: 0,
-    cancelling: false,
   });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -250,11 +249,7 @@ export default function ChatConversation({
           <div
             role="status"
             aria-live="polite"
-            className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs ${
-              voiceState.cancelling
-                ? "border-rose-500/40 bg-rose-500/12 text-rose-300"
-                : "border-primary/40 bg-primary/12 text-foreground"
-            }`}
+            className="border-primary/40 bg-primary/12 text-foreground flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs"
           >
             {voiceState.transcribing ? (
               <span className="flex items-center gap-2">
@@ -265,18 +260,11 @@ export default function ChatConversation({
               <>
                 <span className="flex items-center gap-2 font-medium tabular-nums">
                   <span className="size-2 animate-pulse rounded-full bg-rose-500" />
-                  {formatTimer(voiceState.elapsedSeconds)} /{" "}
+                  Grabando · {formatTimer(voiceState.elapsedSeconds)} /{" "}
                   {formatTimer(MAX_RECORDING_SECONDS)}
                 </span>
-                <span className="flex items-center gap-1 text-[11px] opacity-90">
-                  {voiceState.cancelling ? (
-                    "Suelta para cancelar"
-                  ) : (
-                    <>
-                      <ChevronLeft aria-hidden="true" className="size-3.5" />
-                      Desliza a la izquierda para cancelar
-                    </>
-                  )}
+                <span className="text-muted-foreground text-[11px]">
+                  Pulsa detener para transcribir
                 </span>
               </>
             )}
