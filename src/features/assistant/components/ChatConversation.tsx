@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
@@ -8,11 +8,15 @@ import {
   lastAssistantMessageIsCompleteWithApprovalResponses,
 } from "ai";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Square } from "lucide-react";
+import { ArrowUp, ChevronLeft, Square } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { Textarea } from "@/shared/components/ui/textarea";
 import MessageParts from "@/features/assistant/components/MessageParts";
+import VoiceRecordButton, {
+  MAX_RECORDING_SECONDS,
+  type VoiceRecordingState,
+} from "@/features/assistant/components/VoiceRecordButton";
 import { TOOL_CHANGED_RECORDS } from "@/features/assistant/lib/tool-meta";
 import {
   refreshAfterChange,
@@ -51,7 +55,30 @@ export default function ChatConversation({
 }) {
   const queryClient = useQueryClient();
   const [input, setInput] = useState("");
+  const [voiceState, setVoiceState] = useState<VoiceRecordingState>({
+    recording: false,
+    transcribing: false,
+    elapsedSeconds: 0,
+    cancelling: false,
+  });
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const handleTranscribed = useCallback((transcript: string) => {
+    setInput((prev) => {
+      const next = prev.trim() ? `${prev.trim()} ${transcript}` : transcript;
+      return next.slice(0, MAX_MESSAGE_LENGTH);
+    });
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, []);
+
+  const formatTimer = (secs: number) => {
+    const mins = Math.floor(secs / 60);
+    const rem = secs % 60;
+    return `${mins}:${String(rem).padStart(2, "0")}`;
+  };
 
   // Sends either the latest user text message or only the user's approval
   // decisions for a server-persisted assistant message
@@ -213,52 +240,99 @@ export default function ChatConversation({
       </div>
 
       <form
-        className="flex items-end gap-2 border-t p-3"
+        className="flex flex-col gap-2 border-t p-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
-        <Textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.preventDefault();
-              send(input);
-            }
-          }}
-          placeholder="Pregunta o indica una acción…"
-          aria-label="Mensaje para el asistente"
-          enterKeyHint="send"
-          maxLength={MAX_MESSAGE_LENGTH}
-          rows={1}
-          className="max-h-32 min-h-10 resize-none"
-        />
-        {busy ? (
-          <Button
-            type="button"
-            size="icon"
-            variant="outline"
-            onClick={() => stop()}
-            aria-label="Detener respuesta"
+        {(voiceState.recording || voiceState.transcribing) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs ${
+              voiceState.cancelling
+                ? "border-rose-500/40 bg-rose-500/12 text-rose-300"
+                : "border-primary/40 bg-primary/12 text-foreground"
+            }`}
           >
-            <Square className="size-4" />
-          </Button>
-        ) : (
-          <Button
-            type="submit"
-            size="icon"
-            disabled={!input.trim()}
-            aria-label="Enviar mensaje"
-          >
-            <ArrowUp className="size-4" />
-          </Button>
+            {voiceState.transcribing ? (
+              <span className="flex items-center gap-2">
+                <Spinner />
+                Transcribiendo nota de voz…
+              </span>
+            ) : (
+              <>
+                <span className="flex items-center gap-2 font-medium tabular-nums">
+                  <span className="size-2 animate-pulse rounded-full bg-rose-500" />
+                  {formatTimer(voiceState.elapsedSeconds)} /{" "}
+                  {formatTimer(MAX_RECORDING_SECONDS)}
+                </span>
+                <span className="flex items-center gap-1 text-[11px] opacity-90">
+                  {voiceState.cancelling ? (
+                    "Suelta para cancelar"
+                  ) : (
+                    <>
+                      <ChevronLeft aria-hidden="true" className="size-3.5" />
+                      Desliza a la izquierda para cancelar
+                    </>
+                  )}
+                </span>
+              </>
+            )}
+          </div>
         )}
+
+        <div className="flex items-end gap-2">
+          <Textarea
+            ref={textareaRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
+            placeholder="Pregunta o indica una acción…"
+            aria-label="Mensaje para el asistente"
+            enterKeyHint="send"
+            maxLength={MAX_MESSAGE_LENGTH}
+            rows={1}
+            className="max-h-32 min-h-10 resize-none"
+          />
+          {!busy && (
+            <VoiceRecordButton
+              disabled={busy}
+              onTranscribed={handleTranscribed}
+              onStateChange={setVoiceState}
+            />
+          )}
+          {busy ? (
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              onClick={() => stop()}
+              aria-label="Detener respuesta"
+            >
+              <Square className="size-4" />
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!input.trim() || voiceState.recording || voiceState.transcribing}
+              aria-label="Enviar mensaje"
+            >
+              <ArrowUp className="size-4" />
+            </Button>
+          )}
+        </div>
       </form>
     </div>
   );
